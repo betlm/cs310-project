@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/settings_provider.dart';
 import '../../theme/app_colors.dart';
 import '../health/health_history_screen.dart';
 import '../pets/my_pets_screen.dart';
@@ -34,6 +36,8 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild the tabs and the bottom bar when theme or language changes.
+    context.watch<SettingsProvider>();
     // The tabs are created again on every build, so each tab
     // always shows the current active pet.
     final tabs = [
