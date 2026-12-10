@@ -1,0 +1,64 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+import '../services/auth_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  AuthProvider({AuthService? service}) : _service = service ?? AuthService() {
+    _user = _service.currentUser;
+    _sub = _service.authStateChanges.listen((u) {
+      _user = u;
+      _initialized = true;
+      notifyListeners();
+    });
+  }
+
+  final AuthService _service;
+  StreamSubscription<User?>? _sub;
+
+  User? _user;
+  bool _initialized = false;
+  bool _isLoading = false;
+
+  User? get user => _user;
+  String? get uid => _user?.uid;
+  String get displayName => _user?.displayName ?? '';
+  String get email => _user?.email ?? '';
+  bool get isSignedIn => _user != null;
+  bool get initialized => _initialized;
+  bool get isLoading => _isLoading;
+
+  /// Each method returns null on success, or an AppStrings key on failure.
+  Future<String?> signIn(String email, String password) =>
+      _guard(() => _service.signIn(email, password));
+
+  Future<String?> signUp(String name, String email, String password) =>
+      _guard(() => _service.signUp(name, email, password));
+
+  Future<String?> sendPasswordReset(String email) =>
+      _guard(() => _service.sendPasswordReset(email));
+
+  Future<void> signOut() => _service.signOut();
+
+  Future<String?> _guard(Future<void> Function() action) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await action();
+      return null;
+    } on AuthFailure catch (e) {
+      return e.key;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+}
