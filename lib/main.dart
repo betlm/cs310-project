@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'data/app_state.dart';
 import 'routes/app_routes.dart';
 import 'theme/app_theme.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-void main() {
+import 'firebase_options.dart';
+
+/// Starts Firebase before the app is shown.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const PetPocketApp());
 }
-
 /// Root widget: applies the shared themes and the named routes
 class PetPocketApp extends StatefulWidget {
   const PetPocketApp({super.key});
