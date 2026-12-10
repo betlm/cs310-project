@@ -9,17 +9,22 @@ class AuthFailure implements Exception {
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  Stream<User?> get authStateChanges => _auth.userChanges();
   User? get currentUser => _auth.currentUser;
 
-  Future<void> signIn(String email, String password) =>
-      _run(() => _auth.signInWithEmailAndPassword(
-          email: email.trim(), password: password));
+  Future<void> signIn(String email, String password) => _run(
+    () => _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    ),
+  );
 
   Future<void> signUp(String name, String email, String password) =>
       _run(() async {
         final cred = await _auth.createUserWithEmailAndPassword(
-            email: email.trim(), password: password);
+          email: email.trim(),
+          password: password,
+        );
         await cred.user?.updateDisplayName(name.trim());
       });
 
