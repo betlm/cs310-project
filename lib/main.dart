@@ -5,6 +5,8 @@ import 'theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
+import 'package:provider/provider.dart';
+import 'providers/auth_provider.dart';
 
 /// Starts Firebase before the app is shown.
 Future<void> main() async {
@@ -12,7 +14,15 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const PetPocketApp());
+    runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        // Betül'ün provider'ları buraya eklenecek (SettingsProvider, PetProvider)
+      ],
+      child: const PetPocketApp(),
+    ),
+  );
 }
 /// Root widget: applies the shared themes and the named routes
 class PetPocketApp extends StatefulWidget {
