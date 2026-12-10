@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "114792707441",
+    "project_id": "petpocket-group44",
+    "storage_bucket": "petpocket-group44.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:114792707441:android:6d51303ee4f664206e32d0",
+        "android_client_info": {
+          "package_name": "com.example.cs310_project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-gvx32OOhwrwCrJO_gFqLAmZ20pj_YPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
