@@ -8,6 +8,7 @@ import 'user_info_sheet.dart';
 import 'notifications_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../l10n/app_strings.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -18,7 +19,7 @@ import '../../providers/settings_provider.dart';
 ///
 /// Appearance changes the app theme right away. Language is saved in app_state.dart and will be connected in the Turkish step.
 class PreferencesScreen extends StatefulWidget {
- const PreferencesScreen({super.key});
+  const PreferencesScreen({super.key});
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
@@ -34,6 +35,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   void _setLanguage(String value) {
     context.read<SettingsProvider>().setLanguage(value);
   }
+
   /// open the user information sheet
   Future<void> _openUserInfo() async {
     await showUserInfoSheet(context);
@@ -41,31 +43,34 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     setState(() {});
   }
 
-  /// Opens the notifications sheet 
+  /// Opens the notifications sheet
   Future<void> _openNotifications() async {
     await showNotificationsSheet(context);
     if (!mounted) return;
     setState(() {});
   }
 
-/// Asks for confirmation then goes back to Welcome and clears navigation history so the back button cannot return
-Future<void> _signOut() async {
-  final ok = await showConfirmDialog(
-    context: context,
-    title: AppStrings.get('signOutTitle'),
-    message: AppStrings.get('signOutMessage'),
-    confirmText: AppStrings.get('signOut'),
-    icon: Icons.logout,
-  );
+  /// Asks for confirmation then goes back to Welcome and clears navigation history so the back button cannot return
+  Future<void> _signOut() async {
+    final ok = await showConfirmDialog(
+      context: context,
+      title: AppStrings.get('signOutTitle'),
+      message: AppStrings.get('signOutMessage'),
+      confirmText: AppStrings.get('signOut'),
+      icon: Icons.logout,
+    );
 
-  if (!ok || !mounted) return;
+    if (!ok || !mounted) return;
+    // End the Firebase session so the user stays signed out after restart
+    await context.read<AuthProvider>().signOut();
+    if (!mounted) return;
 
-  Navigator.pushNamedAndRemoveUntil(
-    context,
-    AppRoutes.welcome,
-    (route) => false,
-  );
-}
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.welcome,
+      (route) => false,
+    );
+  }
 
   /// Small grey title like "APP" or "ACCOUNT".
   Widget _sectionTitle(String text) {
@@ -73,7 +78,7 @@ Future<void> _signOut() async {
       padding: const EdgeInsets.only(left: 2, bottom: AppSpacing.sm),
       child: Text(
         text,
-        style:  TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.5,
@@ -103,10 +108,8 @@ Future<void> _signOut() async {
         scrolledUnderElevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
-        shape:  Border(
-          bottom: BorderSide(color: AppColors.cardBorder),
-        ),
-        title:  Text(
+        shape: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+        title: Text(
           AppStrings.get('preferences'),
           style: TextStyle(
             fontFamily: 'Manrope',
@@ -150,18 +153,18 @@ Future<void> _signOut() async {
                       _OptionButton(
                         text: 'English',
                         selected: appLanguage == 'en',
-                        onTap: () =>_setLanguage('en'),
+                        onTap: () => _setLanguage('en'),
                       ),
                       const SizedBox(width: 8),
                       _OptionButton(
                         text: 'Türkçe',
                         selected: appLanguage == 'tr',
-                        onTap: () =>_setLanguage('tr'),
+                        onTap: () => _setLanguage('tr'),
                       ),
                     ],
                   ),
                 ),
-                 Divider(height: 1, color: AppColors.cardBorder),
+                Divider(height: 1, color: AppColors.cardBorder),
 
                 // Appearance
                 _SettingRow(
@@ -190,7 +193,7 @@ Future<void> _signOut() async {
                     ],
                   ),
                 ),
-                 Divider(height: 1, color: AppColors.cardBorder),
+                Divider(height: 1, color: AppColors.cardBorder),
 
                 // Notifications
                 GestureDetector(
@@ -203,13 +206,13 @@ Future<void> _signOut() async {
                     ),
                     child: Row(
                       children: [
-                         Icon(
+                        Icon(
                           Icons.notifications_none,
                           size: 22,
                           color: AppColors.darkGreen,
                         ),
                         const SizedBox(width: 14),
-                         Expanded(
+                        Expanded(
                           child: Text(
                             AppStrings.get('notifications'),
                             style: TextStyle(
@@ -221,19 +224,16 @@ Future<void> _signOut() async {
                         ),
                         Text(
                           notificationsEnabled
-                            ? AppStrings.get('on')
-                            : AppStrings.get('off'),
-                          style:  TextStyle(
+                              ? AppStrings.get('on')
+                              : AppStrings.get('off'),
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppColors.secondaryText,
                           ),
                         ),
                         const SizedBox(width: 4),
-                         Icon(
-                          Icons.chevron_right,
-                          color: AppColors.darkGreen,
-                        ),
+                        Icon(Icons.chevron_right, color: AppColors.darkGreen),
                       ],
                     ),
                   ),
@@ -252,7 +252,7 @@ Future<void> _signOut() async {
               foregroundColor: AppColors.danger,
               backgroundColor: AppColors.white,
               minimumSize: const Size(double.infinity, 46),
-              side:  BorderSide(color: AppColors.dangerLight, width: 1.5),
+              side: BorderSide(color: AppColors.dangerLight, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -265,7 +265,7 @@ Future<void> _signOut() async {
           ),
           const SizedBox(height: AppSpacing.md),
 
-           Text(
+          Text(
             AppStrings.get('versionNote'),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -295,7 +295,7 @@ class _UserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // First letter of the name 
+    // First letter of the name
     String initial = '?';
     if (name.trim().isNotEmpty) {
       initial = name.trim()[0].toUpperCase();
@@ -316,7 +316,7 @@ class _UserCard extends StatelessWidget {
               backgroundColor: AppColors.primary,
               child: Text(
                 initial,
-                style:  TextStyle(
+                style: TextStyle(
                   fontFamily: 'Manrope',
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -332,7 +332,7 @@ class _UserCard extends StatelessWidget {
                   Text(
                     name,
                     overflow: TextOverflow.ellipsis,
-                    style:  TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Manrope',
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -343,7 +343,7 @@ class _UserCard extends StatelessWidget {
                   Text(
                     email,
                     overflow: TextOverflow.ellipsis,
-                    style:  TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.secondaryText,
@@ -352,7 +352,7 @@ class _UserCard extends StatelessWidget {
                 ],
               ),
             ),
-             Icon(Icons.chevron_right, color: AppColors.darkGreen),
+            Icon(Icons.chevron_right, color: AppColors.darkGreen),
           ],
         ),
       ),
@@ -389,7 +389,7 @@ class _SettingRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style:  TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkGreen,
@@ -398,7 +398,7 @@ class _SettingRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style:  TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondaryText,

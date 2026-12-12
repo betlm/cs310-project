@@ -26,7 +26,6 @@ class _MainShellState extends State<MainShell> {
       _currentIndex = index;
     });
   }
-  
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +58,7 @@ class _MainShellState extends State<MainShell> {
           selectedFontSize: 11,
           unselectedFontSize: 11,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800),
-          items:  [
+          items: [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: AppStrings.get('home'),

@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_state.dart';
 
-/// Theme and language 
+/// Theme and language
 /// Saved with SharedPreferences
 class SettingsProvider extends ChangeNotifier {
   static const String _languageKey = 'language';
@@ -13,7 +13,7 @@ class SettingsProvider extends ChangeNotifier {
   String get appearance => appAppearance;
   bool get isDark => isDarkMode();
 
-  /// Reads the saved settings 
+  /// Reads the saved settings
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     appLanguage = prefs.getString(_languageKey) ?? 'en';

@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../l10n/app_strings.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../../providers/settings_provider.dart';
 
 /// Logo, app name, subtitle and the Light/Dark toggle at the top of Home.
 class HomeHeader extends StatelessWidget {
-   const HomeHeader({super.key});
+  const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -81,13 +83,13 @@ class _ThemeToggle extends StatelessWidget {
           _option(
             AppStrings.get('light'),
             selected: !isDark,
-            onTap: () => _select(context,'light'),
+            onTap: () => _select(context, 'light'),
           ),
           const SizedBox(width: 2),
           _option(
             AppStrings.get('dark'),
             selected: isDark,
-            onTap: () => _select(context,'dark'),
+            onTap: () => _select(context, 'dark'),
           ),
         ],
       ),
@@ -109,7 +111,7 @@ class _ThemeToggle extends StatelessWidget {
           color: selected ? AppColors.background : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           boxShadow: selected
-              ?  [
+              ? [
                   BoxShadow(
                     color: AppColors.cardShadow,
                     blurRadius: 7,
