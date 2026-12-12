@@ -12,6 +12,8 @@ import 'widgets/summary_grid.dart';
 import 'widgets/upcoming_reminder_section.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import 'package:provider/provider.dart';
+import '../../providers/settings_provider.dart';
 
 /// Bottom navigation tab: Home.
 /// Shown inside MainShell, so it has no back arrow.
@@ -19,13 +21,7 @@ import '../../theme/app_colors.dart';
 /// Summarizes the active pet: profile, upcoming reminder,
 /// health/supplies/photos/reminders counts and latest weight.
 class HomeScreen extends StatefulWidget {
-  /// Called when Light / Dark is chosen in the header.
-  final VoidCallback onAppearanceChanged;
-
-    const HomeScreen({
-    super.key,
-    required this.onAppearanceChanged,
-  });
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -56,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild Home (header, cards) when theme or language changes.
+    context.watch<SettingsProvider>();
     final pet = activePet;
 
         return Scaffold(
@@ -69,9 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: HomeHeader(
-                  onAppearanceChanged: widget.onAppearanceChanged,
-                ),
+                child: const HomeHeader(),
               ),
             ),
           ),

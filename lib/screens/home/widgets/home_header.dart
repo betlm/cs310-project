@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
-import '../../../data/app_state.dart';
 import '../../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/settings_provider.dart';
 
 /// Logo, app name, subtitle and the Light/Dark toggle at the top of Home.
 class HomeHeader extends StatelessWidget {
-  /// Tells MainShell that Light or Dark was chosen.
-  final VoidCallback onAppearanceChanged;
-
-  const HomeHeader({super.key, required this.onAppearanceChanged});
+   const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +50,7 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        _ThemeToggle(onChanged: onAppearanceChanged),
+        const _ThemeToggle(),
       ],
     );
   }
@@ -60,19 +58,16 @@ class HomeHeader extends StatelessWidget {
 
 /// Light / Dark segmented toggle. Uses the same setting as Preferences so both always show the same choice.
 class _ThemeToggle extends StatelessWidget {
-  final VoidCallback onChanged;
+  const _ThemeToggle();
 
-  const _ThemeToggle({required this.onChanged});
-
-  /// Saves the choice and asks MainShell to apply it.
-  void _select(String value) {
-    appAppearance = value;
-    onChanged();
+  /// Saves the choice; SettingsProvider updates every screen.
+  void _select(BuildContext context, String value) {
+    context.read<SettingsProvider>().setAppearance(value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = isDarkMode();
+    final isDark = context.watch<SettingsProvider>().isDark;
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
@@ -86,13 +81,13 @@ class _ThemeToggle extends StatelessWidget {
           _option(
             AppStrings.get('light'),
             selected: !isDark,
-            onTap: () => _select('light'),
+            onTap: () => _select(context,'light'),
           ),
           const SizedBox(width: 2),
           _option(
             AppStrings.get('dark'),
             selected: isDark,
-            onTap: () => _select('dark'),
+            onTap: () => _select(context,'dark'),
           ),
         ],
       ),

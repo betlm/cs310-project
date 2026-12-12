@@ -7,7 +7,6 @@ import '../health/health_history_screen.dart';
 import '../pets/my_pets_screen.dart';
 import '../settings/preferences_screen.dart';
 import 'home_screen.dart';
-import '../../data/app_state.dart';
 import '../../l10n/app_strings.dart';
 
 /// The main app layout after sign-in, with the bottom navigation bar.
@@ -27,12 +26,7 @@ class _MainShellState extends State<MainShell> {
       _currentIndex = index;
     });
   }
-  void _onAppearanceChanged() {
-  setState(() {});
-  if (refreshApp != null) {
-    refreshApp!();
-  }
-}
+  
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +35,10 @@ class _MainShellState extends State<MainShell> {
     // The tabs are created again on every build, so each tab
     // always shows the current active pet.
     final tabs = [
-      HomeScreen(
-        
-        onAppearanceChanged: _onAppearanceChanged,
-      ),
+      const HomeScreen(),
       const HealthHistoryScreen(),
       const MyPetsScreen(),
-      PreferencesScreen(onAppearanceChanged: _onAppearanceChanged),
+      const PreferencesScreen(),
     ];
 
     return Scaffold(

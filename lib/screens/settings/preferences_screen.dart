@@ -8,28 +8,31 @@ import 'user_info_sheet.dart';
 import 'notifications_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+import '../../providers/settings_provider.dart';
 
 /// Bottom navigation tab: Profile.
 /// Shown inside MainShell, so it has no back arrow.
 ///
 /// Appearance changes the app theme right away. Language is saved in app_state.dart and will be connected in the Turkish step.
 class PreferencesScreen extends StatefulWidget {
- /// Tells MainShell that Light / Dark / System 
-final VoidCallback onAppearanceChanged;
-
-const PreferencesScreen({super.key, required this.onAppearanceChanged});
+ const PreferencesScreen({super.key});
 
   @override
   State<PreferencesScreen> createState() => _PreferencesScreenState();
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  /// Saves the appearance choice and asks MainShell to apply it.
+  /// Saves the appearance choice; SettingsProvider updates every screen.
   void _setAppearance(String value) {
-    setState(() {
-      appAppearance = value;
-    });
-    widget.onAppearanceChanged();
+    context.read<SettingsProvider>().setAppearance(value);
+  }
+
+  /// Saves the language choice; SettingsProvider updates every screen.
+  void _setLanguage(String value) {
+    context.read<SettingsProvider>().setLanguage(value);
   }
   /// open the user information sheet
   Future<void> _openUserInfo() async {
@@ -82,6 +85,15 @@ Future<void> _signOut() async {
 
   @override
   Widget build(BuildContext context) {
+    // Signed-in user (Firebase) and the saved theme/language.
+    final auth = context.watch<AuthProvider>();
+    final settings = context.watch<SettingsProvider>();
+
+    // Name is empty for accounts without a display name: show the
+    // part of the email before "@" instead.
+    final userDisplayName = auth.displayName.isNotEmpty
+        ? auth.displayName
+        : auth.email.split('@').first;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -113,8 +125,8 @@ Future<void> _signOut() async {
         ),
         children: [
           _UserCard(
-            name: userName,
-            email: userEmail,
+            name: userDisplayName,
+            email: auth.email,
             onTap: _openUserInfo,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -138,23 +150,13 @@ Future<void> _signOut() async {
                       _OptionButton(
                         text: 'English',
                         selected: appLanguage == 'en',
-                        onTap: () {
-                          setState(() {
-                            appLanguage = 'en';
-                          });
-                          widget.onAppearanceChanged();
-                        },
+                        onTap: () =>_setLanguage('en'),
                       ),
                       const SizedBox(width: 8),
                       _OptionButton(
                         text: 'Türkçe',
                         selected: appLanguage == 'tr',
-                        onTap: () {
-                          setState(() {
-                            appLanguage = 'tr';
-                          });
-                          widget.onAppearanceChanged();
-                        },
+                        onTap: () =>_setLanguage('tr'),
                       ),
                     ],
                   ),
@@ -170,19 +172,19 @@ Future<void> _signOut() async {
                     children: [
                       _OptionButton(
                         text: AppStrings.get('light'),
-                        selected: appAppearance == 'light',
+                        selected: settings.appearance == 'light',
                         onTap: () => _setAppearance('light'),
                       ),
                       const SizedBox(width: 8),
                       _OptionButton(
                         text: AppStrings.get('dark'),
-                        selected: appAppearance == 'dark',
+                        selected: settings.appearance == 'dark',
                         onTap: () => _setAppearance('dark'),
                       ),
                       const SizedBox(width: 8),
                       _OptionButton(
                         text: AppStrings.get('system'),
-                        selected: appAppearance == 'system',
+                        selected: settings.appearance == 'system',
                         onTap: () => _setAppearance('system'),
                       ),
                     ],
