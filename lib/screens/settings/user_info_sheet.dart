@@ -7,6 +7,10 @@ import '../../widgets/form_field_decoration.dart';
 import '../../l10n/app_strings.dart';
 import '../../utils/form_validators.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+
 /// "User Information" sheet from the bottom,
 /// change their name, e-mail and password
 ///
@@ -36,9 +40,17 @@ class _UserInfoSheet extends StatefulWidget {
 class _UserInfoSheetState extends State<_UserInfoSheet> {
   final _formKey = GlobalKey<FormState>();
 
-  // Name and e-mail start with the current values
-  final _nameController = TextEditingController(text: userName);
-  final _emailController = TextEditingController(text: userEmail);
+  // Name and e-mail start with the signed-in user's values (see initState).
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = context.read<AuthProvider>();
+    _nameController.text = auth.displayName;
+    _emailController.text = auth.email;
+  }
 
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
@@ -136,11 +148,8 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
 
   InputDecoration _inputDecoration(String hint, {IconData? icon}) {
     return fieldDecoration(hint: hint, icon: icon).copyWith(
-      hintStyle:  TextStyle(fontSize: 14, color: AppColors.hint),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 13,
-      ),
+      hintStyle: TextStyle(fontSize: 14, color: AppColors.hint),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       errorMaxLines: 2,
     );
   }
@@ -167,7 +176,7 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                     Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -234,11 +243,11 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                 Divider(height: 1, color: AppColors.cardBorder),
+                Divider(height: 1, color: AppColors.cardBorder),
                 const SizedBox(height: AppSpacing.md),
 
                 // Change password
-                 Row(
+                Row(
                   children: [
                     Icon(
                       Icons.lock_outline,
@@ -258,7 +267,7 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                 Text(
+                Text(
                   AppStrings.get('keepPasswordNote'),
                   style: TextStyle(
                     fontSize: 11,
@@ -291,9 +300,9 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                             obscureText: true,
                             style: fieldText,
                             validator: _validateNewPassword,
-                              decoration: _inputDecoration(
-                                AppStrings.get('atLeast8'),
-                              ),
+                            decoration: _inputDecoration(
+                              AppStrings.get('atLeast8'),
+                            ),
                           ),
                         ],
                       ),
@@ -332,7 +341,7 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                           backgroundColor: AppColors.white,
                           minimumSize: const Size(0, 50),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          side:  BorderSide(
+                          side: BorderSide(
                             color: AppColors.cardBorder,
                             width: 1.5,
                           ),

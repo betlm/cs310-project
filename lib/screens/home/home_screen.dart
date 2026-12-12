@@ -13,19 +13,17 @@ import 'widgets/upcoming_reminder_section.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/settings_provider.dart';
+
 /// Bottom navigation tab: Home.
 /// Shown inside MainShell, so it has no back arrow.
 ///
 /// Summarizes the active pet: profile, upcoming reminder,
 /// health/supplies/photos/reminders counts and latest weight.
 class HomeScreen extends StatefulWidget {
-  /// Called when Light / Dark is chosen in the header.
-  final VoidCallback onAppearanceChanged;
-
-    const HomeScreen({
-    super.key,
-    required this.onAppearanceChanged,
-  });
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -47,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() {});
   }
+
   /// opens the active pet's profile sheet and refreshes Home afterwards because the pet can be edited or deleted
   Future<void> _openPetDetails() async {
     await showPetDetails(context, activePet);
@@ -56,9 +55,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild Home (header, cards) when theme or language changes.
+    context.watch<SettingsProvider>();
     final pet = activePet;
 
-        return Scaffold(
+    return Scaffold(
       body: Column(
         children: [
           // Header band: separate from the list, dark like the bottom bar
@@ -69,9 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: HomeHeader(
-                  onAppearanceChanged: widget.onAppearanceChanged,
-                ),
+                child: const HomeHeader(),
               ),
             ),
           ),
@@ -82,36 +81,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 vertical: AppSpacing.md,
               ),
               children: [
-            PetChipsRow(
-              selectedPet: pet,
-              onPetSelected: _selectPet,
-              onAddPet: () => _openScreen(AppRoutes.petForm),
+                PetChipsRow(
+                  selectedPet: pet,
+                  onPetSelected: _selectPet,
+                  onAddPet: () => _openScreen(AppRoutes.petForm),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ActivePetCard(pet: pet, onTap: _openPetDetails),
+                const SizedBox(height: AppSpacing.lg),
+                UpcomingReminderSection(
+                  reminder: nextReminderFor(pet.id),
+                  onOpenReminders: () => _openScreen(AppRoutes.reminders),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SummaryGrid(petId: pet.id, onOpenScreen: _openScreen),
+                const SizedBox(height: AppSpacing.md),
+                LatestWeightCard(
+                  entries: weightEntriesFor(pet.id),
+                  onTap: () => _openScreen(AppRoutes.weightTracking),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            ActivePetCard(
-              pet: pet,
-              onTap: _openPetDetails,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            UpcomingReminderSection(
-              reminder: nextReminderFor(pet.id),
-              onOpenReminders: () => _openScreen(AppRoutes.reminders),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SummaryGrid(
-              petId: pet.id,
-              onOpenScreen: _openScreen,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            LatestWeightCard(
-              entries: weightEntriesFor(pet.id),
-              onTap: () => _openScreen(AppRoutes.weightTracking),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-        ),
-      ),
-      ],
+          ),
+        ],
       ),
     );
   }

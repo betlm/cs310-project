@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/settings_provider.dart';
 import '../../theme/app_colors.dart';
 import '../health/health_history_screen.dart';
 import '../pets/my_pets_screen.dart';
 import '../settings/preferences_screen.dart';
 import 'home_screen.dart';
-import '../../data/app_state.dart';
 import '../../l10n/app_strings.dart';
 
 /// The main app layout after sign-in, with the bottom navigation bar.
@@ -25,25 +26,18 @@ class _MainShellState extends State<MainShell> {
       _currentIndex = index;
     });
   }
-  void _onAppearanceChanged() {
-  setState(() {});
-  if (refreshApp != null) {
-    refreshApp!();
-  }
-}
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild the tabs and the bottom bar when theme or language changes.
+    context.watch<SettingsProvider>();
     // The tabs are created again on every build, so each tab
     // always shows the current active pet.
     final tabs = [
-      HomeScreen(
-        
-        onAppearanceChanged: _onAppearanceChanged,
-      ),
+      const HomeScreen(),
       const HealthHistoryScreen(),
       const MyPetsScreen(),
-      PreferencesScreen(onAppearanceChanged: _onAppearanceChanged),
+      const PreferencesScreen(),
     ];
 
     return Scaffold(
@@ -64,7 +58,7 @@ class _MainShellState extends State<MainShell> {
           selectedFontSize: 11,
           unselectedFontSize: 11,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800),
-          items:  [
+          items: [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
               label: AppStrings.get('home'),
