@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
 import '../../models/pet.dart';
 import '../../theme/app_spacing.dart';
 import '../pets/pet_details_sheet.dart';
@@ -20,6 +19,7 @@ import '../../providers/pet_provider.dart';
 import '../../providers/reminder_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../l10n/app_strings.dart';
+import '../../providers/weight_provider.dart';
 
 /// Bottom navigation tab: Home.
 /// Shown inside MainShell, so it has no back arrow.
@@ -106,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SummaryGrid(petId: pet.id, onOpenScreen: _openScreen),
           const SizedBox(height: AppSpacing.md),
           LatestWeightCard(
-            entries: weightEntriesFor(pet.id),
+            entries: context.watch<WeightProvider>().entriesFor(pet.id),
             onTap: () => _openScreen(AppRoutes.weightTracking),
           ),
           const SizedBox(height: AppSpacing.md),

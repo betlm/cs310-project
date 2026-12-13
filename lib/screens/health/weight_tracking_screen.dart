@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
 import '../../models/weight_entry.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -13,6 +11,10 @@ import 'weight_entry_form_sheet.dart';
 import 'widgets/weight_chart.dart';
 import '../../widgets/pet_switcher_sheet.dart';
 import '../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/weight_provider.dart';
+import '../../widgets/empty_state.dart';
 
 class WeightTrackingScreen extends StatefulWidget {
   const WeightTrackingScreen({super.key});
@@ -22,7 +24,6 @@ class WeightTrackingScreen extends StatefulWidget {
 }
 
 class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
-  List<WeightEntry> get _entries => weightEntriesFor(activePet.id);
 
   String _weight(double value) => value.toStringAsFixed(1);
 
@@ -36,13 +37,16 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
   }
 
   // Open the form for adding or editing a weight entry.
-  Future<void> _openForm([WeightEntry? entry]) async {
+    Future<void> _openForm([WeightEntry? entry]) async {
+    final pet = context.read<PetProvider>().activePet;
+    if (pet == null) return;
+
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => WeightEntryFormSheet(petId: activePet.id, entry: entry),
+      builder: (_) => WeightEntryFormSheet(petId: pet.id, entry: entry),
     );
 
     if (changed == true && mounted) {
@@ -59,11 +63,22 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     confirmText: AppStrings.get('delete'),
   );
 
-    if (confirmed == true && mounted) {
-      setState(() {
-        sampleWeightEntries.removeWhere((item) => item.id == entry.id);
-      });
+    if (confirmed != true || !mounted) return;
+
+    final weightProvider = context.read<WeightProvider>();
+    final petProvider = context.read<PetProvider>();
+
+    final error = await weightProvider.deleteWeight(entry);
+    // The newest entry may have been deleted: use the one before it.
+    final latest = weightProvider.latestFor(entry.petId);
+    if (error == null && latest != null) {
+      await petProvider.syncWeight(entry.petId, latest.weightKg);
     }
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.get(error ?? 'weightDeleted'))),
+    );
   }
 
   // Current weight card.
@@ -289,7 +304,53 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = _entries;
+    final petProvider = context.watch<PetProvider>();
+    final weightProvider = context.watch<WeightProvider>();
+    final pet = petProvider.activePet;
+
+    Widget body;
+
+    if (petProvider.isLoading || weightProvider.isLoading) {
+      // Loading state
+      body = Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    } else if (petProvider.error != null || weightProvider.error != null) {
+      // Error state
+      body = EmptyState(
+        icon: Icons.cloud_off,
+        title: AppStrings.get('weightsLoadErrorTitle'),
+        message: AppStrings.get(petProvider.error ?? weightProvider.error!),
+      );
+    } else if (pet == null) {
+      // Empty state: no pet yet
+      body = EmptyState(
+        icon: Icons.pets,
+        title: AppStrings.get('noPetsYet'),
+        message: AppStrings.get('addPetFirst'),
+      );
+    } else {
+      // No entries yet: the cards below show "No entries yet" themselves.
+      final entries = weightProvider.entriesFor(pet.id);
+
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        children: [
+          ActivePetBar(pet: pet, onTap: _selectPet),
+          const SizedBox(height: 30),
+          _currentWeightCard(entries),
+          const SizedBox(height: 14),
+          _addWeightCard(),
+          const SizedBox(height: 14),
+
+          // Chart is now a separate widget.
+          WeightChart(entries: entries),
+
+          const SizedBox(height: 24),
+          _recentEntries(entries),
+        ],
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -305,23 +366,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        children: [
-          ActivePetBar(pet: activePet, onTap: _selectPet),
-          const SizedBox(height: 30),
-          _currentWeightCard(entries),
-          const SizedBox(height: 14),
-          _addWeightCard(),
-          const SizedBox(height: 14),
-
-          // Chart is now a separate widget.
-          WeightChart(entries: entries),
-
-          const SizedBox(height: 24),
-          _recentEntries(entries),
-        ],
-      ),
+      body: body,
     );
   }
 }

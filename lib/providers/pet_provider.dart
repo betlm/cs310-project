@@ -114,6 +114,25 @@ class PetProvider extends ChangeNotifier {
     }
   }
 
+
+  /// Sets the pet's current weight to its latest weight entry
+  /// Skips the write if the value is already the same
+  Future<void> syncWeight(String petId, double weightKg) async {
+    final uid = _uid;
+    if (uid == null) return;
+
+    final index = _pets.indexWhere((p) => p.id == petId);
+    if (index == -1 || _pets[index].weightKg == weightKg) return;
+
+    try {
+      await _service.setWeight(uid, petId, weightKg);
+    } catch (e) {
+      // The weight entry itself is saved; only the pet's summary
+      // value could not be updated, so no SnackBar here.
+      debugPrint('PetProvider syncWeight error: $e');
+    }
+  }
+
   /// Deletes the pet and all its linked records (see PetService)
   Future<String?> deletePet(Pet pet) async {
     final uid = _uid;

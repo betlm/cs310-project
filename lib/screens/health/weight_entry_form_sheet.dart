@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../data/sample_data.dart';
 import '../../models/weight_entry.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -10,6 +9,9 @@ import '../../utils/date_format.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../providers/weight_provider.dart';
+import '../../providers/pet_provider.dart';
 
 
 
@@ -28,6 +30,8 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
   final _weightController = TextEditingController();
 
   late DateTime _selectedDate;
+  /// True while the entry is being saved (Save button is disabled).
+  bool _isSaving = false;
 
   bool get _isEditing => widget.entry != null;
 
@@ -63,7 +67,7 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
     }
   }
 
-  void _saveWeight() {
+  Future<void> _saveWeight() async {
     if (!_formKey.currentState!.validate()) return;
 
     final value = double.tryParse(
@@ -77,32 +81,40 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
     final existingEntry = widget.entry;
 
     final savedEntry = WeightEntry(
-      id: existingEntry?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      // New entry: Firestore gives the id. Edit: keep the same id
+      id: existingEntry?.id ?? '',
       petId: widget.petId,
       weightKg: value,
       date: _selectedDate,
     );
 
-    if (existingEntry == null) {
-      sampleWeightEntries.add(savedEntry);
-    } else {
-      final index = sampleWeightEntries.indexWhere(
-        (entry) => entry.id == existingEntry.id,
-      );
+    final weightProvider = context.read<WeightProvider>();
+    final petProvider = context.read<PetProvider>();
+    // Taken before closing the sheet, so the SnackBar shows on the
+    // weight screen and not behind the sheet
+    final messenger = ScaffoldMessenger.of(context);
 
-      if (index == -1) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.get('weightNotFound')),
-          ),
-        );
-        return;
-      }
+    setState(() {
+      _isSaving = true;
+    });
 
-      sampleWeightEntries[index] = savedEntry;
+    final error = existingEntry == null
+        ? await weightProvider.addWeight(savedEntry)
+        : await weightProvider.updateWeight(savedEntry);
+
+    // Keep the pet's current weight equal to its newest entry.
+    // (An old date may have been added, so we look for the newest one.)
+    final latest = weightProvider.latestFor(widget.petId);
+    if (error == null && latest != null) {
+      await petProvider.syncWeight(widget.petId, latest.weightKg);
     }
 
-    Navigator.pop(context, true);
+    if (!mounted) return;
+
+    Navigator.pop(context, error == null);
+    messenger.showSnackBar(
+      SnackBar(content: Text(AppStrings.get(error ?? 'weightSaved'))),
+    );
   }
 
   @override
@@ -272,7 +284,7 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
                           text: _isEditing
                               ? AppStrings.get('saveChanges')
                               : AppStrings.get('saveWeight'),
-                          onPressed: _saveWeight,
+                          onPressed: _isSaving ? null : _saveWeight,
                         ),
                       ),
                     ],
