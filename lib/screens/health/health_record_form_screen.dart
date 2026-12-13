@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/health_provider.dart';
 import '../../models/health_record.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -31,6 +32,9 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
   final _titleController = TextEditingController();
   final _notesController = TextEditingController();
   final _imagePicker = ImagePicker();
+
+  /// True while the record is being saved (disables the Save button)
+  bool _isSaving = false;
 
   static const int _maxImageBytes = 10 * 1024 * 1024;
 
@@ -439,7 +443,8 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
   }
 
 
-  void _saveRecord() {
+  Future<void> _saveRecord() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     final enteredTitle = _titleController.text.trim();
@@ -475,11 +480,16 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
         ? null
         : enteredNotes;
 
+    final pet = context.read<PetProvider>().activePet;
+    if (existingRecord == null && pet == null) {
+      _showMessage(AppStrings.get('addPetFirst'));
+      return;
+    }
+
     final updatedRecord = HealthRecord(
-      id:
-          existingRecord?.id ??
-          DateTime.now().microsecondsSinceEpoch.toString(),
-      petId: existingRecord?.petId ?? activePet.id,
+      // New record: Firestore gives the id. Edit: keep the same id
+      id: existingRecord?.id ?? '',
+      petId: existingRecord?.petId ?? pet!.id,
       type: _selectedType,
       title: titleToSave,
       date: _selectedDate,
@@ -487,24 +497,25 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
       attachmentUrl: _selectedPhoto?.path,
     );
 
-    if (existingRecord == null) {
-      sampleHealthRecords.add(updatedRecord);
-    } else {
-      final index = sampleHealthRecords.indexWhere(
-        (record) => record.id == existingRecord.id,
-      );
+    final healthProvider = context.read<HealthProvider>();
+    setState(() => _isSaving = true);
 
-      if (index == -1) {
-        _showMessage(AppStrings.get('recordNotFound'));
-        return;
-      }
+    final errorKey = existingRecord == null
+        ? await healthProvider.addRecord(updatedRecord)
+        : await healthProvider.updateRecord(updatedRecord);
 
-      sampleHealthRecords[index] = updatedRecord;
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+
+    if (errorKey != null) {
+      // Stay on the form so the user does not lose what they typed
+      _showMessage(AppStrings.get(errorKey));
+      return;
     }
 
+    _showMessage(AppStrings.get('healthSaved'));
     Navigator.pop(context, true);
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -573,7 +584,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
             text: widget.record == null
                 ? AppStrings.get('createRecord')
                 : AppStrings.get('saveChanges'),
-            onPressed: _saveRecord,
+            onPressed: _isSaving ? null : _saveRecord,
           ),
         ),
       ),

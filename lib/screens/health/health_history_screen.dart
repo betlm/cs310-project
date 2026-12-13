@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:dotted_border/dotted_border.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/health_provider.dart';
+import '../../widgets/empty_state.dart';
 import '../../models/health_record.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -122,11 +124,15 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
       confirmText: AppStrings.get('delete'),
     );
 
-    if (shouldDelete == true && mounted) {
-      setState(() {
-        sampleHealthRecords.removeWhere((item) => item.id == record.id);
-      });
-    }
+    if (shouldDelete != true || !mounted) return;
+
+    // Delete from Firestore; the list updates by itself (snapshots).
+    final errorKey = await context.read<HealthProvider>().deleteRecord(record);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.get(errorKey ?? 'healthDeleted'))),
+    );
   }
 
   Widget _actionCard({
@@ -474,7 +480,64 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allRecords = healthRecordsFor(activePet.id);
+    final petProvider = context.watch<PetProvider>();
+    final healthProvider = context.watch<HealthProvider>();
+    final activePet = petProvider.activePet;
+
+    final stateAppBar = AppBar(
+      centerTitle: true,
+      backgroundColor: AppColors.appBar,
+      elevation: 0,
+      title: Text(
+        AppStrings.get('healthHistory'),
+        style: AppTextStyles.headingMedium.copyWith(
+          fontSize: 20,
+          color: AppColors.darkGreen,
+        ),
+      ),
+    );
+
+    // Loading state
+    if (petProvider.isLoading || healthProvider.isLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    // Error state
+    final errorKey = petProvider.error ?? healthProvider.error;
+    if (errorKey != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.cloud_off,
+          title: AppStrings.get('healthLoadErrorTitle'),
+          message: AppStrings.get(errorKey),
+        ),
+      );
+    }
+
+    // Empty state: no pet yet, so there is nothing to attach records to
+    if (activePet == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.pets,
+          title: AppStrings.get('noPetsYet'),
+          message: AppStrings.get('addPetFirst'),
+          buttonText: AppStrings.get('addPet'),
+          onButtonPressed: () => Navigator.pushNamed(context, AppRoutes.petForm),
+        ),
+      );
+    }
+
+    final allRecords = healthProvider.recordsFor(activePet.id);
 
     final records = selectedFilter == null
         ? allRecords
