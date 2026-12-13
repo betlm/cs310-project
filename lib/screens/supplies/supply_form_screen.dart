@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
-import '../../data/sample_data.dart';
 import '../../models/supply_item.dart';
 import '../../l10n/app_strings.dart';
 import '../../utils/sample_localization.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../providers/supply_provider.dart';
 
 /// Add / edit supply form
 /// Opened empty to add an item
@@ -27,6 +29,9 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
 
   /// Makes sure the fields are filled only once
   bool _formInitialized = false;
+
+  /// True while the item is being saved (Save button is disabled).
+  bool _isSaving = false;
 
   final _nameController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
@@ -81,7 +86,7 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
   }
 
   /// Checks the form then adds the new item or updates the edited one and goes back to the list
-  void _save() {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
     final enteredName = _nameController.text.trim();
@@ -135,10 +140,18 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
         ? null
         : enteredNote;
 
+        final pet = context.read<PetProvider>().activePet;
+    if (existingItem == null && pet == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.get('addPetFirst'))),
+      );
+      return;
+    }
+
     final item = SupplyItem(
-      // Keep the id, pet and bought state when editing
-      id: existingItem?.id ?? 's-${DateTime.now().microsecondsSinceEpoch}',
-      petId: existingItem?.petId ?? activePet.id,
+      // New item: Firestore gives the id. Edit: keep id, pet and bought state
+      id: existingItem?.id ?? '',
+      petId: existingItem?.petId ?? pet!.id,
       name: nameToSave,
       quantity: int.parse(_quantityController.text.trim()),
       unit: unitToSave,
@@ -146,20 +159,29 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
       bought: existingItem?.bought ?? false,
     );
 
-    if (_editingItem == null) {
-      sampleSupplies.add(item);
-    } else {
-      final index = sampleSupplies.indexWhere((s) => s.id == item.id);
-      if (index == -1) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.get('itemNotFound'))));
-        return;
-      }
-      sampleSupplies[index] = item;
-    }
+    final supplyProvider = context.read<SupplyProvider>();
+    setState(() {
+      _isSaving = true;
+    });
 
-    Navigator.pop(context, true);
+    // null = saved if no an AppStrings error key
+    final error = existingItem == null
+        ? await supplyProvider.addSupply(item)
+        : await supplyProvider.updateSupply(item);
+
+    if (!mounted) return;
+    setState(() {
+      _isSaving = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.get(error ?? 'supplySaved'))),
+    );
+
+    // On error stay on the form so the user does not lose what they typed
+    if (error == null) {
+      Navigator.pop(context, true);
+    }
   }
 
   /// Adds change (+1 or -1) to the quantity. It stays between 1 and 999
@@ -278,6 +300,8 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final petName = context.watch<PetProvider>().activePet?.name ?? '';
+    final isTurkish = context.watch<SettingsProvider>().language == 'tr';
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -390,13 +414,13 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      appLanguage == 'tr'
+                         isTurkish
                           ? (_editingItem == null
-                                ? '${activePet.name} adlı dostunun ihtiyaç listesine eklenecek.'
-                                : 'Değişiklikler ${activePet.name} adlı dostunun ihtiyaç listesine kaydedilecek.')
+                                ? '$petName adlı dostunun ihtiyaç listesine eklenecek.'
+                                : 'Değişiklikler $petName adlı dostunun ihtiyaç listesine kaydedilecek.')
                           : (_editingItem == null
-                                ? "The item will be added to ${activePet.name}'s supply list."
-                                : "Changes will be saved to ${activePet.name}'s supply list."),
+                                ? "The item will be added to $petName's supply list."
+                                : "Changes will be saved to $petName's supply list."),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -429,7 +453,7 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
               text: _editingItem == null
                   ? AppStrings.get('addToList')
                   : AppStrings.get('saveChanges'),
-              onPressed: _save,
+              onPressed: _isSaving ? null : _save,
             ),
           ),
         ),

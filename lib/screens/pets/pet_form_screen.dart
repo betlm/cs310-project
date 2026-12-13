@@ -11,7 +11,6 @@ import '../../theme/species_colors.dart';
 import '../../utils/date_format.dart';
 import '../../utils/pet_format.dart';
 import '../../utils/sample_localization.dart';
-import '../../widgets/confirm_dialog.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import 'package:provider/provider.dart';
