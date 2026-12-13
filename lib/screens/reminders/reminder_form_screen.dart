@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/reminder_provider.dart';
 import '../../models/reminder.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -33,6 +34,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
 
   Reminder? editingReminder;
   bool formInitialized = false;
+  /// True while the reminder is being saved (disables the button)
+  bool isSaving = false;
 
   TextStyle get formTextStyle =>
       AppTextStyles.bodyMedium.copyWith(color: AppColors.darkGreen);
@@ -143,7 +146,8 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     );
   }
 
-  void saveReminder() {
+  Future<void> saveReminder() async {
+    if (isSaving) return;
     if (nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppStrings.get('enterReminderName'))),
@@ -182,9 +186,18 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
         ? editingReminder!.title
         : enteredTitle;
 
+        final pet = context.read<PetProvider>().activePet;
+    if (editingReminder == null && pet == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.get('addPetFirst'))));
+      return;
+    }
+
     final reminder = Reminder(
-      id: editingReminder?.id ?? 'rem-${DateTime.now().microsecondsSinceEpoch}',
-      petId: editingReminder?.petId ?? activePet.id,
+      // For a new reminder the id is replaced by Firestore
+      id: editingReminder?.id ?? '',
+      petId: editingReminder?.petId ?? pet!.id,
       title: titleToSave,
       category: selectedCategory,
       repeat: isDaily ? RepeatType.daily : RepeatType.oneTime,
@@ -196,26 +209,29 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       isCompleted: editingReminder?.isCompleted ?? false,
     );
 
-    if (editingReminder == null) {
-      sampleReminders.add(reminder);
-    } else {
-      final index = sampleReminders.indexWhere(
-        (item) => item.id == editingReminder!.id,
-      );
+    setState(() => isSaving = true);
 
-      if (index == -1) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.get('reminderNotFound'))),
-        );
-        return;
-      }
+    final reminderProvider = context.read<ReminderProvider>();
+    final errorKey = editingReminder == null
+        ? await reminderProvider.addReminder(reminder)
+        : await reminderProvider.updateReminder(reminder);
 
-      sampleReminders[index] = reminder;
+    if (!mounted) return;
+    setState(() => isSaving = false);
+
+    if (errorKey != null) {
+      // Stay on the form so the user does not lose what they typed
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.get(errorKey))));
+      return;
     }
 
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(AppStrings.get('reminderSaved'))));
     Navigator.pop(context, true);
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -248,7 +264,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
             text: editingReminder == null
                 ? AppStrings.get('saveReminder')
                 : AppStrings.get('saveChanges'),
-            onPressed: saveReminder,
+            onPressed: isSaving ? null : saveReminder,
           ),
         ),
       ),

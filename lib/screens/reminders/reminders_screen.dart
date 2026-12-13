@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../data/app_state.dart' as app_state;
-import '../../data/sample_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/reminder_provider.dart';
+import '../../widgets/empty_state.dart';
 import '../../models/reminder.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -69,11 +72,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
     if (!mounted) return;
 
-    if (shouldDelete) {
-      setState(() {
-        sampleReminders.removeWhere((item) => item.id == reminder.id);
-      });
-    }
+    if (!shouldDelete) return;
+
+    final errorKey = await context.read<ReminderProvider>().deleteReminder(
+      reminder,
+    );
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.get(errorKey ?? 'reminderDeleted'))),
+    );
   }
 
   Widget buildReminderTab({
@@ -317,9 +325,64 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pet = app_state.activePet;
+    final petProvider = context.watch<PetProvider>();
+    final reminderProvider = context.watch<ReminderProvider>();
+    final pet = petProvider.activePet;
 
-    final reminders = app_state
+    final stateAppBar = AppBar(
+      backgroundColor: AppColors.appBar,
+      foregroundColor: AppColors.darkGreen,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: true,
+      shape: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      title: Text(
+        AppStrings.get('reminders'),
+        style: AppTextStyles.headingSmall.copyWith(fontWeight: FontWeight.w800),
+      ),
+    );
+
+    // Loading state
+    if (petProvider.isLoading || reminderProvider.isLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    // Error state
+    final errorKey = petProvider.error ?? reminderProvider.error;
+    if (errorKey != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.cloud_off,
+          title: AppStrings.get('remindersLoadErrorTitle'),
+          message: AppStrings.get(errorKey),
+        ),
+      );
+    }
+
+    // Empty state: no pet yet
+    if (pet == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.pets,
+          title: AppStrings.get('noPetsYet'),
+          message: AppStrings.get('addPetFirst'),
+          buttonText: AppStrings.get('addPet'),
+          onButtonPressed: () => openScreen(AppRoutes.petForm),
+        ),
+      );
+    }
+
+    final reminders = reminderProvider
         .remindersFor(pet.id)
         .where((reminder) => app_state.isUpcoming(reminder) == showUpcoming)
         .toList();

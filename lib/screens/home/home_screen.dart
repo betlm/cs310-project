@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/settings_provider.dart';
 import '../../providers/pet_provider.dart';
+import '../../providers/reminder_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../l10n/app_strings.dart';
 
@@ -98,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ActivePetCard(pet: pet, onTap: () => _openPetDetails(pet)),
           const SizedBox(height: AppSpacing.lg),
           UpcomingReminderSection(
-            reminder: nextReminderFor(pet.id),
+            reminder: context.watch<ReminderProvider>().nextReminderFor(pet.id),
             onOpenReminders: () => _openScreen(AppRoutes.reminders),
           ),
           const SizedBox(height: AppSpacing.md),
