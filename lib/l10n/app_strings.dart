@@ -334,6 +334,12 @@ class AppStrings {
       'noHealthRecordsMessage': 'Add the first health record for {name}.',
       'deleteRecordTitle': 'Delete {name}?',
       'deleteRecordMessage': 'This health record will be permanently removed. This action cannot be undone.',
+      'healthLoadErrorTitle': "Couldn't load health records",
+      'healthLoadError': 'Check your internet connection and try again.',
+      'healthSaveError': "Couldn't save the record. Please try again.",
+      'healthDeleteError': "Couldn't delete the record. Please try again.",
+      'healthSaved': 'Health record saved.',
+      'healthDeleted': 'Health record deleted.',
 
       // Health record form
       'createEditRecord': 'Create / edit record',
@@ -837,6 +843,12 @@ class AppStrings {
       'deleteRecordTitle': '{name} silinsin mi?',
       'deleteRecordMessage':
           'Bu sağlık kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      'healthLoadErrorTitle': 'Sağlık kayıtları yüklenemedi',
+      'healthLoadError': 'İnternet bağlantını kontrol edip tekrar dene.',
+      'healthSaveError': 'Kayıt kaydedilemedi. Lütfen tekrar dene.',
+      'healthDeleteError': 'Kayıt silinemedi. Lütfen tekrar dene.',
+      'healthSaved': 'Sağlık kaydı kaydedildi.',
+      'healthDeleted': 'Sağlık kaydı silindi.',
 
       // Health record form
       'createEditRecord': 'Kayıt oluştur / düzenle',

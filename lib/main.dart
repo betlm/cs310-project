@@ -15,6 +15,7 @@ import 'providers/pet_provider.dart';
 import 'providers/reminder_provider.dart';
 import 'providers/supply_provider.dart';
 import 'providers/weight_provider.dart';
+import 'providers/health_provider.dart';
 
 /// Starts Firebase before the app is shown.
 Future<void> main() async {
@@ -47,6 +48,11 @@ Future<void> main() async {
         ChangeNotifierProxyProvider<AuthProvider, WeightProvider>(
           create: (_) => WeightProvider(),
           update: (_, auth, weights) => weights!..setUser(auth.uid),
+        ),
+        // HealthProvider also follows the signed-in user
+        ChangeNotifierProxyProvider<AuthProvider, HealthProvider>(
+          create: (_) => HealthProvider(),
+          update: (_, auth, health) => health!..setUser(auth.uid),
         ),
       ],
       child: const PetPocketApp(),
