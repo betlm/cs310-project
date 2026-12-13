@@ -65,7 +65,15 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    final error = await context.read<WeightProvider>().deleteWeight(entry);
+    final weightProvider = context.read<WeightProvider>();
+    final petProvider = context.read<PetProvider>();
+
+    final error = await weightProvider.deleteWeight(entry);
+    // The newest entry may have been deleted: use the one before it.
+    final latest = weightProvider.latestFor(entry.petId);
+    if (error == null && latest != null) {
+      await petProvider.syncWeight(entry.petId, latest.weightKg);
+    }
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(

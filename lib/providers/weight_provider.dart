@@ -31,6 +31,12 @@ class WeightProvider extends ChangeNotifier {
     return _entries.where((w) => w.petId == petId).toList();
   }
 
+  /// The newest entry of one pet (by date), or null if there are none.
+  WeightEntry? latestFor(String petId) {
+    final entries = entriesFor(petId);
+    return entries.isEmpty ? null : entries.last;
+  }
+
   // ---------- User ----------
 
   /// Called from main.dart every time AuthProvider changes

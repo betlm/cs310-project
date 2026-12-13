@@ -55,6 +55,12 @@ class PetService {
     return _pets(uid).doc(pet.id).update(pet.toMap());
   }
 
+  /// Changes only the pet's current weight.
+  /// Kept equal to the pet's latest weight entry.
+  Future<void> setWeight(String uid, String petId, double weightKg) {
+    return _pets(uid).doc(petId).update({'weightKg': weightKg});
+  }
+
   /// Deletes the pet and every record linked to it
   /// (reminders, health records, weights, supplies, photos)
   /// in one batch, so nothing is left without an owner

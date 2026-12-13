@@ -11,6 +11,7 @@ import '../../widgets/primary_button.dart';
 import '../../l10n/app_strings.dart';
 import 'package:provider/provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/pet_provider.dart';
 
 
 
@@ -88,6 +89,7 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
     );
 
     final weightProvider = context.read<WeightProvider>();
+    final petProvider = context.read<PetProvider>();
     // Taken before closing the sheet, so the SnackBar shows on the
     // weight screen and not behind the sheet
     final messenger = ScaffoldMessenger.of(context);
@@ -96,10 +98,16 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
       _isSaving = true;
     });
 
-    // null = saved, otherwise an AppStrings error key
     final error = existingEntry == null
         ? await weightProvider.addWeight(savedEntry)
         : await weightProvider.updateWeight(savedEntry);
+
+    // Keep the pet's current weight equal to its newest entry.
+    // (An old date may have been added, so we look for the newest one.)
+    final latest = weightProvider.latestFor(widget.petId);
+    if (error == null && latest != null) {
+      await petProvider.syncWeight(widget.petId, latest.weightKg);
+    }
 
     if (!mounted) return;
 
