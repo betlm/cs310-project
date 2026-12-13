@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../screens/auth/sign_in_screen.dart';
 import '../screens/auth/sign_up_screen.dart';
-import '../screens/auth/welcome_screen.dart';
 import '../screens/health/health_record_form_screen.dart';
 import '../screens/health/weight_tracking_screen.dart';
 import '../screens/home/main_shell.dart';

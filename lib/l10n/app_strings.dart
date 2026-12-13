@@ -172,6 +172,13 @@ class AppStrings {
 
       // Supply list
       'supplyListTitle': 'Supply list',
+      'suppliesLoadErrorTitle': "Couldn't load the supply list",
+      'suppliesLoadError': 'Check your internet connection and try again.',
+      'supplySaveError': "Couldn't save the item. Please try again.",
+      'supplyDeleteError': "Couldn't delete the item. Please try again.",
+      'supplySaved': 'Item saved.',
+      'supplyDeleted': 'Item deleted.',
+      'purchasedCleared': 'Purchased items cleared.',
       'pendingItems': 'Pending items',
       'clearPurchased': 'Clear purchased',
       'clear': 'Clear',
@@ -664,6 +671,13 @@ class AppStrings {
 
       // Supply list
       'supplyListTitle': 'Malzeme listesi',
+      'suppliesLoadErrorTitle': 'Malzeme listesi yüklenemedi',
+      'suppliesLoadError': 'İnternet bağlantını kontrol edip tekrar dene.',
+      'supplySaveError': 'Malzeme kaydedilemedi. Lütfen tekrar dene.',
+      'supplyDeleteError': 'Malzeme silinemedi. Lütfen tekrar dene.',
+      'supplySaved': 'Malzeme kaydedildi.',
+      'supplyDeleted': 'Malzeme silindi.',
+      'purchasedCleared': 'Alınan malzemeler temizlendi.',
       'pendingItems': 'Bekleyen ürünler',
       'clearPurchased': 'Alınanları temizle',
       'clear': 'Temizle',

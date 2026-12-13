@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
 import '../../models/supply_item.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -14,6 +12,9 @@ import '../../widgets/square_icon_button.dart';
 import '../../l10n/app_strings.dart';
 import '../../utils/sample_localization.dart';
 import 'widgets/petlebi_card.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/supply_provider.dart';
 
 /// Shopping list of the active pet: pending items first then the purchased ones
 class SupplyListScreen extends StatefulWidget {
@@ -37,19 +38,23 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
     if (!mounted) return;
     setState(() {});
   }
+  /// Shows a short message at the bottom (AppStrings key).
+  void _showMessage(String key) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(AppStrings.get(key))));
+  }
 
   /// Marks an item as bought or back to not bought
-  void _toggleBought(SupplyItem item) {
-    final index = sampleSupplies.indexWhere((s) => s.id == item.id);
-    if (index == -1) return;
-
-    setState(() {
-      sampleSupplies[index] = item.copyWith(bought: !item.bought);
-    });
+  Future<void> _toggleBought(SupplyItem item) async {
+    final error = await context.read<SupplyProvider>().toggleBought(item);
+    if (error != null) _showMessage(error);
   }
 
   /// confirmation then deletes the item
   Future<void> _confirmDelete(SupplyItem item) async {
+    final supplyProvider = context.read<SupplyProvider>();
+
     final ok = await showConfirmDialog(
       context: context,
       title: AppStrings.get('deleteItemTitle').replaceAll(
@@ -62,13 +67,16 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
 
     if (!ok || !mounted) return;
 
-    setState(() {
-      sampleSupplies.removeWhere((s) => s.id == item.id);
-    });
+    final error = await supplyProvider.deleteSupply(item);
+    _showMessage(error ?? 'supplyDeleted');
   }
 
   ///asks for confirmation then removes all bought items of the pet
   Future<void> _confirmClearPurchased() async {
+    final pet = context.read<PetProvider>().activePet;
+    final supplyProvider = context.read<SupplyProvider>();
+    if (pet == null) return;
+
     final ok = await showConfirmDialog(
       context: context,
       title: AppStrings.get('clearPurchasedTitle'),
@@ -78,79 +86,79 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
 
     if (!ok || !mounted) return;
 
-    setState(() {
-      clearPurchasedSupplies(activePet.id);
-    });
+    final error = await supplyProvider.clearPurchased(pet.id);
+    _showMessage(error ?? 'purchasedCleared');
   }
 
   @override
   Widget build(BuildContext context) {
-    final pet = activePet;
-    final supplies = suppliesFor(pet.id);
+    final petProvider = context.watch<PetProvider>();
+    final supplyProvider = context.watch<SupplyProvider>();
+    final pet = petProvider.activePet;
 
-    // split the list into pending and purchased items
-    final pending = <SupplyItem>[];
-    final purchased = <SupplyItem>[];
-    for (final item in supplies) {
-      if (item.bought) {
-        purchased.add(item);
-      } else {
-        pending.add(item);
+    Widget body;
+
+    if (petProvider.isLoading || supplyProvider.isLoading) {
+      // Loading state
+      body = Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    } else if (petProvider.error != null || supplyProvider.error != null) {
+      // Error state
+      body = EmptyState(
+        icon: Icons.cloud_off,
+        title: AppStrings.get('suppliesLoadErrorTitle'),
+        message: AppStrings.get(petProvider.error ?? supplyProvider.error!),
+      );
+    } else if (pet == null) {
+      // Empty state: no pet yet
+      body = EmptyState(
+        icon: Icons.pets,
+        title: AppStrings.get('noPetsYet'),
+        message: AppStrings.get('addPetFirst'),
+        buttonText: AppStrings.get('addPet'),
+        onButtonPressed: () => _openScreen(AppRoutes.petForm),
+      );
+    } else {
+      final supplies = supplyProvider.suppliesFor(pet.id);
+
+      // split the list into pending and purchased items
+      final pending = <SupplyItem>[];
+      final purchased = <SupplyItem>[];
+      for (final item in supplies) {
+        if (item.bought) {
+          purchased.add(item);
+        } else {
+          pending.add(item);
+        }
       }
-    }
 
-    // Everything on the screen
-    final children = <Widget>[
-      ActivePetBar(pet: pet, onTap: _changePet),
-      const SizedBox(height: AppSpacing.lg),
-      _SummaryBox(
-        pendingCount: pending.length,
-        canClear: purchased.isNotEmpty,
-        onClear: _confirmClearPurchased,
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _AddSupplyCard(onTap: () => _openScreen(AppRoutes.supplyForm)),
-      const SizedBox(height: AppSpacing.md),
-    ];
-
-    if (supplies.isEmpty) {
-      children.add(
-        EmptyState(
-          icon: Icons.shopping_bag_outlined,
-          title: AppStrings.get('noSuppliesYet'),
-          message: AppStrings.get('noSuppliesMessage'),
+      // Everything on the screen
+      final children = <Widget>[
+        ActivePetBar(pet: pet, onTap: _changePet),
+        const SizedBox(height: AppSpacing.lg),
+        _SummaryBox(
+          pendingCount: pending.length,
+          canClear: purchased.isNotEmpty,
+          onClear: _confirmClearPurchased,
         ),
-      );
-    }
+        const SizedBox(height: AppSpacing.md),
+        _AddSupplyCard(onTap: () => _openScreen(AppRoutes.supplyForm)),
+        const SizedBox(height: AppSpacing.md),
+      ];
 
-    for (final item in pending) {
-      children.add(
-        _SupplyCard(
-          item: item,
-          onToggle: () => _toggleBought(item),
-          onEdit: () => _openScreen(AppRoutes.supplyForm, arguments: item),
-          onDelete: () => _confirmDelete(item),
-        ),
-      );
-    }
-
-    if (purchased.isNotEmpty) {
-      children.add(
-        Padding(
-          padding: EdgeInsets.only(top: AppSpacing.md, bottom: 12),
-          child: Text(
-            AppStrings.get('purchased').toUpperCase(),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
-              color: AppColors.secondaryText,
-            ),
+      // Empty state: the pet has no items yet
+      if (supplies.isEmpty) {
+        children.add(
+          EmptyState(
+            icon: Icons.shopping_bag_outlined,
+            title: AppStrings.get('noSuppliesYet'),
+            message: AppStrings.get('noSuppliesMessage'),
           ),
-        ),
-      );
+        );
+      }
 
-      for (final item in purchased) {
+      for (final item in pending) {
         children.add(
           _SupplyCard(
             item: item,
@@ -160,11 +168,50 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
           ),
         );
       }
-    }
 
-    // Petlebi shopping card, always at the bottom of the list
-    children.add(const SizedBox(height: AppSpacing.md));
-    children.add(PetlebiCard(pet: pet));
+      if (purchased.isNotEmpty) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(top: AppSpacing.md, bottom: 12),
+            child: Text(
+              AppStrings.get('purchased').toUpperCase(),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+                color: AppColors.secondaryText,
+              ),
+            ),
+          ),
+        );
+
+        for (final item in purchased) {
+          children.add(
+            _SupplyCard(
+              item: item,
+              onToggle: () => _toggleBought(item),
+              onEdit: () =>
+                  _openScreen(AppRoutes.supplyForm, arguments: item),
+              onDelete: () => _confirmDelete(item),
+            ),
+          );
+        }
+      }
+
+      // Petlebi shopping card, always at the bottom of the list
+      children.add(const SizedBox(height: AppSpacing.md));
+      children.add(PetlebiCard(pet: pet));
+
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md + AppSpacing.xs, // 20
+          AppSpacing.md,
+          AppSpacing.md + AppSpacing.xs,
+          AppSpacing.lg,
+        ),
+        children: children,
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -185,15 +232,7 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + AppSpacing.xs, // 20
-          AppSpacing.md,
-          AppSpacing.md + AppSpacing.xs,
-          AppSpacing.lg,
-        ),
-        children: children,
-      ),
+      body: body,
     );
   }
 }
