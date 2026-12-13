@@ -9,6 +9,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../l10n/app_strings.dart';
 import '../../../providers/supply_provider.dart';
+import '../../../providers/health_provider.dart';
 
 /// The 2x2 grid of summary cards on Home.
 class SummaryGrid extends StatelessWidget {
@@ -23,7 +24,7 @@ class SummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final healthCount = healthRecordsFor(petId).length;
+    final healthCount = context.watch<HealthProvider>().countFor(petId);
     final pendingSupplies = context.watch<SupplyProvider>().pendingCountFor(petId);
     final photoCount = photosFor(petId).length;
     final activeReminders = context
