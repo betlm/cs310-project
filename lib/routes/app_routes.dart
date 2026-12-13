@@ -13,6 +13,7 @@ import '../screens/reminders/reminders_screen.dart';
 import '../screens/supplies/supply_form_screen.dart';
 import '../screens/supplies/supply_list_screen.dart';
 import '../screens/health/health_history_screen.dart';
+import '../screens/auth/auth_gate.dart';
 
 /// Names (addresses) of all screens that can be opened with Navigator.
 ///
@@ -50,7 +51,7 @@ class AppRoutes {
 
   /// Which screen each route name opens.
   static Map<String, WidgetBuilder> get routes => {
-    welcome: (_) => const WelcomeScreen(),
+    welcome: (_) => const AuthGate(),
     signIn: (_) => const SignInScreen(),
     signUp: (_) => const SignUpScreen(),
     shell: (_) => const MainShell(),

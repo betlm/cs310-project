@@ -10,6 +10,10 @@ import '../../widgets/primary_button.dart';
 import 'forgot_password_screen.dart';
 import '../../utils/form_validators.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -31,10 +35,22 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void _signIn() {
+  Future<void> _signIn() async {
+    if (context.read<AuthProvider>().isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
-    // UI-only: Real authentication will be added later.
+    final errorKey = await context.read<AuthProvider>().signIn(
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (errorKey != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.get(errorKey))));
+      return;
+    }
+
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.shell,
@@ -53,6 +69,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthProvider>().isLoading;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -157,8 +175,8 @@ class _SignInScreenState extends State<SignInScreen> {
                                 color: AppColors.secondaryText,
                               ),
                               tooltip: _obscurePassword
-                                ? AppStrings.get('showPassword')
-                                : AppStrings.get('hidePassword'),
+                                  ? AppStrings.get('showPassword')
+                                  : AppStrings.get('hidePassword'),
                               onPressed: () {
                                 setState(() {
                                   _obscurePassword = !_obscurePassword;
@@ -198,7 +216,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
                     PrimaryButton(
                       text: AppStrings.get('signIn'),
-                      onPressed: _signIn,
+                      onPressed: isLoading ? null : _signIn,
                     ),
 
                     const SizedBox(height: AppSpacing.md),
@@ -236,7 +254,6 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ],
                     ),
-                  
                   ],
                 ),
               ),

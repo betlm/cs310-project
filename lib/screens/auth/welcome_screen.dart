@@ -9,6 +9,10 @@ import '../../widgets/primary_button.dart';
 import '../../data/app_state.dart';
 import 'welcome_preferences.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/settings_provider.dart';
+
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -17,9 +21,9 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-
   @override
   Widget build(BuildContext context) {
+    context.watch<SettingsProvider>();
     return Scaffold(
       backgroundColor: AppColors.background,
       body: LayoutBuilder(
@@ -52,15 +56,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 language: appLanguage,
                                 isDark: isDarkMode(),
                                 onLanguageChanged: (language) {
-                                  setState(() {
-                                    appLanguage = language;
-                                  });
+                                  context.read<SettingsProvider>().setLanguage(
+                                    language,
+                                  );
                                 },
                                 onThemeChanged: (isDark) {
-                                  setState(() {
-                                    appAppearance = isDark ? 'dark' : 'light';
-                                  });
-                                  refreshApp?.call();
+                                  context
+                                      .read<SettingsProvider>()
+                                      .setAppearance(isDark ? 'dark' : 'light');
                                 },
                               ),
                             ),

@@ -9,6 +9,10 @@ import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../utils/form_validators.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -36,10 +40,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _createAccount() {
+  Future<void> _createAccount() async {
+    if (context.read<AuthProvider>().isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
-    // UI-only: Real authentication will be added later.
+    final errorKey = await context.read<AuthProvider>().signUp(
+      _nameController.text,
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (errorKey != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppStrings.get(errorKey))));
+      return;
+    }
+
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.shell,
@@ -49,6 +66,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthProvider>().isLoading;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -175,8 +194,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 color: AppColors.secondaryText,
                               ),
                               tooltip: _obscurePassword
-                                ? AppStrings.get('showPassword')
-                                : AppStrings.get('hidePassword'),
+                                  ? AppStrings.get('showPassword')
+                                  : AppStrings.get('hidePassword'),
                               onPressed: () {
                                 setState(() {
                                   _obscurePassword = !_obscurePassword;
@@ -220,8 +239,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 color: AppColors.secondaryText,
                               ),
                               tooltip: _obscureConfirmPassword
-                                ? AppStrings.get('showPassword')
-                                : AppStrings.get('hidePassword'),
+                                  ? AppStrings.get('showPassword')
+                                  : AppStrings.get('hidePassword'),
                               onPressed: () {
                                 setState(() {
                                   _obscureConfirmPassword =
@@ -249,7 +268,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     // Shared primary button
                     PrimaryButton(
                       text: AppStrings.get('createAccount'),
-                      onPressed: _createAccount,
+                      onPressed: isLoading ? null : _createAccount,
                     ),
 
                     const SizedBox(height: AppSpacing.md),
