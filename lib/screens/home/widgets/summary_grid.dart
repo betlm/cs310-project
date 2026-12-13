@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/app_state.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/reminder_provider.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
@@ -23,7 +25,9 @@ class SummaryGrid extends StatelessWidget {
     final healthCount = healthRecordsFor(petId).length;
     final pendingSupplies = pendingSupplyCount(petId);
     final photoCount = photosFor(petId).length;
-    final activeReminders = remindersFor(petId).where(isUpcoming).length;
+    final activeReminders = context
+      .watch<ReminderProvider>()
+      .upcomingCountFor(petId);
 
     const gap = 10.0;
 

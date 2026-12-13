@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../data/app_state.dart';
+import '../providers/pet_provider.dart';
 import '../routes/app_routes.dart';
 import '../screens/home/widgets/pet_chips_row.dart';
 import '../theme/app_colors.dart';
 import '../l10n/app_strings.dart';
 
 /// Opens a sheet from the bottom where the user can choose the active pet or tap "Add pet" to open the Create pet form
-/// Use it with await and refresh the screen afterwards
+/// The chosen pet is saved in PetProvider, so every screen updates by itself
 ///   await showPetSwitcher(context);
-///   if (!mounted) return;
-///   setState(() {});
 Future<void> showPetSwitcher(BuildContext context) async {
+  // The shared PetProvider knows the active pet. Nothing to switch if empty.
+  final petProvider = context.read<PetProvider>();
+  if (petProvider.activePet == null) return;
+
   // Set to true when "Add pet" is tapped, so the form opens after the sheet has closed
   var openPetForm = false;
 
@@ -30,7 +33,7 @@ Future<void> showPetSwitcher(BuildContext context) async {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-               Text(
+              Text(
                 AppStrings.get('selectPet'),
                 style: TextStyle(
                   fontFamily: 'Manrope',
@@ -41,9 +44,9 @@ Future<void> showPetSwitcher(BuildContext context) async {
               ),
               const SizedBox(height: 16),
               PetChipsRow(
-                selectedPet: activePet,
+                selectedPet: petProvider.activePet!,
                 onPetSelected: (pet) {
-                  activePet = pet;
+                  petProvider.selectPet(pet);
                   Navigator.pop(sheetContext);
                 },
                 onAddPet: () {
