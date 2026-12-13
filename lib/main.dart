@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/pet_provider.dart';
 
 /// Starts Firebase before the app is shown.
 Future<void> main() async {
@@ -24,6 +25,11 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider.value(value: settings),
+        // PetProvider follows the signed-in user: AuthProvider gives it the uid.
+        ChangeNotifierProxyProvider<AuthProvider, PetProvider>(
+          create: (_) => PetProvider(),
+          update: (_, auth, pets) => pets!..setUser(auth.uid),
+        ),
       ],
       child: const PetPocketApp(),
     ),

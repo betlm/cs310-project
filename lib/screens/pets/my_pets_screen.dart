@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
 import '../../models/pet.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -11,6 +9,8 @@ import 'pet_details_sheet.dart';
 import 'widgets/rescue_home_section.dart';
 import 'widgets/pet_list_card.dart';
 import '../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
 
 /// Kurtaran Ev pages opened by the Adopt and Donate buttons.
 const String kurtaranEvAdoptUrl = 'https://www.kurtaranev.org/sahiplendirme';
@@ -33,10 +33,9 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
     setState(() {});
   }
 
-  void _selectPet(Pet pet) {
-    setState(() {
-      activePet = pet;
-    });
+    void _selectPet(Pet pet) {
+    // Shared state: Home and the other tabs see the new active pet too.
+    context.read<PetProvider>().selectPet(pet);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -76,11 +75,27 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
     }
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
+    final petProvider = context.watch<PetProvider>();
+    final pets = petProvider.pets;
+    final activePetId = petProvider.activePet?.id;
+
     Widget body;
 
-    if (samplePets.isEmpty) {
+    if (petProvider.isLoading) {
+      // Loading state: waiting for the first answer from Firestore.
+      body = Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    } else if (petProvider.error != null) {
+      // Error state: e.g. no internet or no permission.
+      body = EmptyState(
+        icon: Icons.cloud_off,
+        title: AppStrings.get('petsLoadErrorTitle'),
+        message: AppStrings.get(petProvider.error!),
+      );
+    } else if (pets.isEmpty) {
       body = EmptyState(
         icon: Icons.pets,
         title: AppStrings.get('noPetsYet'),
@@ -97,7 +112,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           AppSpacing.lg,
         ),
         // the text at the top and the "Add" card at the bottom.
-        itemCount: samplePets.length + 3,
+        itemCount: pets.length + 3,
         itemBuilder: (context, index) {
           // First row - the short explanation
           if (index == 0) {
@@ -115,11 +130,11 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           }
 
           // Last row-the dashed "Add a new profile" card
-          if (index == samplePets.length + 1) {
+          if (index == pets.length + 1) {
             return _AddPetCard(onTap: () => _openScreen(AppRoutes.petForm));
           }
           // Kurtaran Ev section
-          if (index == samplePets.length + 2) {
+          if (index == pets.length + 2) {
             return RescueHomeSection(
               onAdopt: () => _openLink(kurtaranEvAdoptUrl),
               onDonate: () => _openLink(kurtaranEvDonateUrl),
@@ -127,10 +142,10 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           }
 
           // Rows in between- one card per pet
-          final pet = samplePets[index - 1];
+          final pet = pets[index - 1];
           return PetListCard(
             pet: pet,
-            isActive: pet.id == activePet.id,
+            isActive: pet.id == activePetId,
             onTap: () => _selectPet(pet),
             onEdit: () => _openScreen(AppRoutes.petForm, arguments: pet),
             onDelete: () => _confirmDelete(pet),

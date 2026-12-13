@@ -1,5 +1,5 @@
 import 'dart:io';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 /// The species options shown as cards in the Create / edit pet form.
 enum PetSpecies { cat, dog, bird, fish, rabbit, hamster }
@@ -7,7 +7,7 @@ enum PetSpecies { cat, dog, bird, fish, rabbit, hamster }
 /// Sex options for a pet and "unknown" is the default.
 enum PetSex { male, female, unknown }
 
-/// A single pet profile.
+/// A single pet profile. stored at users/{uid}/pets/{id} in Firestore
 ///
 /// Only name and species are required; every other field is optional,matching the wireframe's Create / edit pet form.
 class Pet {
@@ -38,6 +38,62 @@ class Pet {
     this.avatarAsset,
     this.photoPath,
   });
+
+
+  // ---------- Firestore ----------
+
+  /// Converts the pet to a map for Firestore
+  /// The id is not stored inside the map: it is the document id
+  /// Enums are saved as text ('cat', 'female') and dates as Timestamp
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'species': species.name,
+      'breed': breed,
+      'birthDate': birthDate == null ? null : Timestamp.fromDate(birthDate!),
+      'approximateAgeYears': approximateAgeYears,
+      'sex': sex.name,
+      'weightKg': weightKg,
+      'microchipNumber': microchipNumber,
+      'tagInfo': tagInfo,
+      'avatarAsset': avatarAsset,
+      'photoPath': photoPath,
+    };
+  }
+  /// Builds a pet from a Firestore document.
+ factory Pet.fromMap(String id, Map<String, dynamic> map) {
+    return Pet(
+      id: id,
+      name: map['name'] as String? ?? '',
+      species: _speciesFrom(map['species']),
+      breed: map['breed'] as String?,
+      birthDate: (map['birthDate'] as Timestamp?)?.toDate(),
+      approximateAgeYears: (map['approximateAgeYears'] as num?)?.toInt(),
+      sex: _sexFrom(map['sex']),
+      // Firestore may return 5 (int) instead of 5.0 (double)
+      weightKg: (map['weightKg'] as num?)?.toDouble(),
+      microchipNumber: map['microchipNumber'] as String?,
+      tagInfo: map['tagInfo'] as String?,
+      avatarAsset: map['avatarAsset'] as String?,
+      photoPath: map['photoPath'] as String?,
+    );
+  }
+
+  /// Text from Firestore -> PetSpecies. Unknown text becomes cat.
+  static PetSpecies _speciesFrom(Object? value) {
+    return PetSpecies.values.firstWhere(
+      (s) => s.name == value,
+      orElse: () => PetSpecies.cat,
+    );
+  }
+  /// Text from Firestore -> PetSex. Unknown text becomes unknown.
+  static PetSex _sexFrom(Object? value) {
+    return PetSex.values.firstWhere(
+      (s) => s.name == value,
+      orElse: () => PetSex.unknown,
+    );
+  }
+  // ---------- UI ----------
 
   /// Age in whole years, calculated from the birth date if it exists,
   /// otherwise taken from the approximate age

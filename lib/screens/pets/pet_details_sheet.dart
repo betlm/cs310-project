@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
 import '../../models/pet.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -11,6 +9,8 @@ import '../../widgets/confirm_dialog.dart';
 import '../../l10n/app_strings.dart';
 import '../../utils/pet_format.dart';
 import '../../utils/sample_localization.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
 
 /// pet's profile in sheet from the bottom
 /// avatar, name, species and breed, age, weight, microchip, tag,
@@ -58,9 +58,12 @@ Future<void> showPetDetails(BuildContext context, Pet pet) async {
 }
 
 /// Asks for confirmation, then deletes the pet with all its records
+/// (PetService removes the linked records in one batch)
 /// The last pet cannot be deleted, because Home always needs one
 Future<void> confirmAndDeletePet(BuildContext context, Pet pet) async {
-  if (samplePets.length == 1) {
+  final petProvider = context.read<PetProvider>();
+
+  if (petProvider.pets.length == 1) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(AppStrings.get('needOnePet'))));
     return;
@@ -75,12 +78,16 @@ Future<void> confirmAndDeletePet(BuildContext context, Pet pet) async {
 
   if (!ok || !context.mounted) return;
 
-  deletePet(pet);
+  // null = deleted, otherwise an AppStrings error key
+  final error = await petProvider.deletePet(pet);
+  if (!context.mounted) return;
 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(
-        AppStrings.get('petNameDeleted').replaceAll('{name}', pet.name),
+        error == null
+            ? AppStrings.get('petNameDeleted').replaceAll('{name}', pet.name)
+            : AppStrings.get(error),
       ),
     ),
   );

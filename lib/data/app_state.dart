@@ -31,9 +31,7 @@ bool isDarkMode() {
   return false;
 }
 
-/// Rebuilds the whole app after the appearance changes.
-/// PetPocketApp (main.dart) fills this in when it starts.
-void Function()? refreshApp;
+
 
 /// Whether local reminder notifications are allowed.
 bool notificationsEnabled = true;
