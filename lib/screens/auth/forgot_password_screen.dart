@@ -8,6 +8,10 @@ import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../utils/form_validators.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
+
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -25,16 +29,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _resetPassword() {
+  Future<void> _resetPassword() async {
+    if (context.read<AuthProvider>().isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppStrings.get('resetNotAvailable'))),
+    final errorKey = await context.read<AuthProvider>().sendPasswordReset(
+      _emailController.text,
     );
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (errorKey != null) {
+      messenger.showSnackBar(SnackBar(content: Text(AppStrings.get(errorKey))));
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(content: Text(AppStrings.get('resetEmailSent'))),
+    );
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthProvider>().isLoading;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -121,7 +139,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                     PrimaryButton(
                       text: AppStrings.get('resetPassword'),
-                      onPressed: _resetPassword,
+                      onPressed: isLoading ? null : _resetPassword,
                     ),
 
                     const SizedBox(height: AppSpacing.md),
