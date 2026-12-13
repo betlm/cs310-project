@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/pet_provider.dart';
+import 'providers/reminder_provider.dart';
 
 /// Starts Firebase before the app is shown.
 Future<void> main() async {
@@ -29,6 +30,11 @@ Future<void> main() async {
         ChangeNotifierProxyProvider<AuthProvider, PetProvider>(
           create: (_) => PetProvider(),
           update: (_, auth, pets) => pets!..setUser(auth.uid),
+        ),
+        // ReminderProvider also follows the signed-in user.
+        ChangeNotifierProxyProvider<AuthProvider, ReminderProvider>(
+          create: (_) => ReminderProvider(),
+          update: (_, auth, reminders) => reminders!..setUser(auth.uid),
         ),
       ],
       child: const PetPocketApp(),

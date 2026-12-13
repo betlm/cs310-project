@@ -414,6 +414,14 @@ class AppStrings {
       'selectDateError': 'Please select a date',
       'selectTimeError': 'Please select a time',
       'reminderNotFound': 'Reminder could not be found',
+      'remindersLoadErrorTitle': "Couldn't load your reminders",
+      'remindersLoadError': 'Check your internet connection and try again.',
+      'reminderSaveError': "Couldn't save the reminder. Please try again.",
+      'reminderDeleteError': "Couldn't delete the reminder. Please try again.",
+      'reminderSaved': 'Reminder saved.',
+      'reminderDeleted': 'Reminder deleted.',
+      'addPetFirst': 'Add a pet first to use this section.',
+
 
       // Photos
       'petAlbum': "{name}'s album",
@@ -898,6 +906,13 @@ class AppStrings {
       'selectDateError': 'Lütfen bir tarih seç',
       'selectTimeError': 'Lütfen bir saat seç',
       'reminderNotFound': 'Hatırlatıcı bulunamadı',
+      'remindersLoadErrorTitle': 'Hatırlatıcılar yüklenemedi',
+      'remindersLoadError': 'İnternet bağlantını kontrol edip tekrar dene.',
+      'reminderSaveError': 'Hatırlatıcı kaydedilemedi. Lütfen tekrar dene.',
+      'reminderDeleteError': 'Hatırlatıcı silinemedi. Lütfen tekrar dene.',
+      'reminderSaved': 'Hatırlatıcı kaydedildi.',
+      'reminderDeleted': 'Hatırlatıcı silindi.',
+      'addPetFirst': 'Bu bölümü kullanmak için önce bir hayvan ekle.',
 
       // Photos
       'petAlbum': '{name} albümü',
