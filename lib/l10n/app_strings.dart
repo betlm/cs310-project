@@ -353,6 +353,12 @@ class AppStrings {
 
       // Weight tracking
       'weightTracking': 'Weight tracking',
+      'weightsLoadErrorTitle': "Couldn't load weight entries",
+      'weightsLoadError': 'Check your internet connection and try again.',
+      'weightSaveError': "Couldn't save the weight. Please try again.",
+      'weightDeleteError': "Couldn't delete the weight. Please try again.",
+      'weightSaved': 'Weight saved.',
+      'weightDeleted': 'Weight entry deleted.',
       'weightTrackingLabel': 'WEIGHT TRACKING',
       'trackWeightSubtitle': "Track your pet's weight over time",
       'weightChangeLast3': '{change} kg in the last 3 months',
@@ -850,6 +856,12 @@ class AppStrings {
 
       // Weight tracking
       'weightTracking': 'Kilo takibi',
+      'weightsLoadErrorTitle': 'Kilo kayıtları yüklenemedi',
+      'weightsLoadError': 'İnternet bağlantını kontrol edip tekrar dene.',
+      'weightSaveError': 'Kilo kaydedilemedi. Lütfen tekrar dene.',
+      'weightDeleteError': 'Kilo kaydı silinemedi. Lütfen tekrar dene.',
+      'weightSaved': 'Kilo kaydedildi.',
+      'weightDeleted': 'Kilo kaydı silindi.',
       'weightTrackingLabel': 'KİLO TAKİBİ',
       'trackWeightSubtitle': 'Evcil hayvanının kilosunu zaman içinde takip et',
       'weightChangeLast3': 'Son 3 ayda {change} kg',
