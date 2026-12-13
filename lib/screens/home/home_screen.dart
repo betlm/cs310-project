@@ -16,6 +16,9 @@ import '../../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/settings_provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../widgets/empty_state.dart';
+import '../../l10n/app_strings.dart';
 
 /// Bottom navigation tab: Home.
 /// Shown inside MainShell, so it has no back arrow.
@@ -30,11 +33,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// Makes [pet] the active pet and rebuilds Home with its data.
+  /// Makes [pet] the active pet everywhere (shared PetProvider state).
   void _selectPet(Pet pet) {
-    setState(() {
-      activePet = pet;
-    });
+    context.read<PetProvider>().selectPet(pet);
   }
 
   /// Opens another screen. When the user comes back, Home rebuilds,
@@ -46,19 +47,71 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {});
   }
 
-  /// opens the active pet's profile sheet and refreshes Home afterwards because the pet can be edited or deleted
-  Future<void> _openPetDetails() async {
-    await showPetDetails(context, activePet);
-    if (!mounted) return;
-    setState(() {});
+  /// Opens the pet's profile sheet. Edits and deletes go through
+  /// PetProvider, so Home updates by itself
+  Future<void> _openPetDetails(Pet pet) async {
+    await showPetDetails(context, pet);
   }
 
   @override
   Widget build(BuildContext context) {
     // Rebuild Home (header, cards) when theme or language changes.
     context.watch<SettingsProvider>();
-    final pet = activePet;
+    final petProvider = context.watch<PetProvider>();
+    final pet = petProvider.activePet;
 
+    Widget content;
+    if (petProvider.isLoading) {
+      // Loading state
+      content = Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    } else if (petProvider.error != null) {
+      // Error state
+      content = EmptyState(
+        icon: Icons.cloud_off,
+        title: AppStrings.get('petsLoadErrorTitle'),
+        message: AppStrings.get(petProvider.error!),
+      );
+    } else if (pet == null) {
+      // Empty state: a new account has no pets yet.
+      content = EmptyState(
+        icon: Icons.pets,
+        title: AppStrings.get('noPetsYet'),
+        message: AppStrings.get('noPetsMessage'),
+        buttonText: AppStrings.get('addPet'),
+        onButtonPressed: () => _openScreen(AppRoutes.petForm),
+      );
+    } else {
+      content = ListView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md + AppSpacing.xs, // 20
+          vertical: AppSpacing.md,
+        ),
+        children: [
+          PetChipsRow(
+            selectedPet: pet,
+            onPetSelected: _selectPet,
+            onAddPet: () => _openScreen(AppRoutes.petForm),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ActivePetCard(pet: pet, onTap: () => _openPetDetails(pet)),
+          const SizedBox(height: AppSpacing.lg),
+          UpcomingReminderSection(
+            reminder: nextReminderFor(pet.id),
+            onOpenReminders: () => _openScreen(AppRoutes.reminders),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SummaryGrid(petId: pet.id, onOpenScreen: _openScreen),
+          const SizedBox(height: AppSpacing.md),
+          LatestWeightCard(
+            entries: weightEntriesFor(pet.id),
+            onTap: () => _openScreen(AppRoutes.weightTracking),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      );
+    }
     return Scaffold(
       body: Column(
         children: [
@@ -74,36 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md + AppSpacing.xs, // 20
-                vertical: AppSpacing.md,
-              ),
-              children: [
-                PetChipsRow(
-                  selectedPet: pet,
-                  onPetSelected: _selectPet,
-                  onAddPet: () => _openScreen(AppRoutes.petForm),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ActivePetCard(pet: pet, onTap: _openPetDetails),
-                const SizedBox(height: AppSpacing.lg),
-                UpcomingReminderSection(
-                  reminder: nextReminderFor(pet.id),
-                  onOpenReminders: () => _openScreen(AppRoutes.reminders),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                SummaryGrid(petId: pet.id, onOpenScreen: _openScreen),
-                const SizedBox(height: AppSpacing.md),
-                LatestWeightCard(
-                  entries: weightEntriesFor(pet.id),
-                  onTap: () => _openScreen(AppRoutes.weightTracking),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-            ),
-          ),
+          Expanded(child: content),
         ],
       ),
     );

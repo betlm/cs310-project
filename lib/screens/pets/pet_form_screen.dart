@@ -3,9 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/pet.dart';
 import '../../theme/app_colors.dart';
@@ -17,6 +14,9 @@ import '../../utils/sample_localization.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/settings_provider.dart';
 
 /// Create / edit pet form.
 class PetFormScreen extends StatefulWidget {
@@ -27,6 +27,9 @@ class PetFormScreen extends StatefulWidget {
 }
 
 class _PetFormScreenState extends State<PetFormScreen> {
+  /// True while the pet is being saved to Firestore
+  /// The Save button is disabled so the pet is not saved twice
+  bool _isSaving = false;
   final _formKey = GlobalKey<FormState>();
 
   Pet? _editingPet;
@@ -209,9 +212,10 @@ class _PetFormScreenState extends State<PetFormScreen> {
       approximateAge = int.parse(ageText);
     }
 
-    final pet = Pet(
-      id: _editingPet?.id ?? 'pet-${DateTime.now().microsecondsSinceEpoch}',
-      avatarAsset: _editingPet?.avatarAsset,
+      final pet = Pet(
+      // New pet: Firestore gives the id. Edit: keep the same id.
+      id: existingPet?.id ?? '',
+      avatarAsset: existingPet?.avatarAsset,
       photoPath: _selectedPhoto?.path,
       name: _nameController.text.trim(),
       species: _selectedSpecies,
@@ -224,34 +228,33 @@ class _PetFormScreenState extends State<PetFormScreen> {
       tagInfo: tag.isEmpty ? null : tag,
     );
 
-    if (_editingPet == null) {
-      samplePets.add(pet);
-    } else {
-      final index = samplePets.indexWhere((p) => p.id == pet.id);
+    final petProvider = context.read<PetProvider>();
 
-      if (index == -1) {
-        _showMessage(AppStrings.get('petNotFound'));
-        return;
-      }
+    setState(() {
+      _isSaving = true;
+    });
 
-      samplePets[index] = pet;
-
-      if (activePet.id == pet.id) {
-        activePet = pet;
-      }
-    }
-
-    await showConfirmDialog(
-      context: context,
-      title: AppStrings.get('petSaved'),
-      message: AppStrings.get('petSavedMessage').replaceAll('{name}', pet.name),
-      confirmText: AppStrings.get('ok'),
-      showCancel: false,
-      isDanger: false,
-      icon: Icons.check_circle_outline,
-    );
+    // null = saved, otherwise an AppStrings error key
+    final error = existingPet == null
+        ? await petProvider.addPet(pet)
+        : await petProvider.updatePet(pet);
 
     if (!mounted) return;
+
+    setState(() {
+      _isSaving = false;
+    });
+
+    if (error != null) {
+      // Stay on the form so the user does not lose what they typed.
+      _showMessage(AppStrings.get(error));
+      return;
+    }
+
+    // The SnackBar stays visible on the previous screen after pop.
+    _showMessage(
+      AppStrings.get('petSavedMessage').replaceAll('{name}', pet.name),
+    );
     Navigator.pop(context, true);
   }
 
@@ -764,7 +767,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
                 onTap: _pickBirthDate,
                 style: TextStyle(fontSize: 15, color: AppColors.darkGreen),
                 decoration: _inputDecoration(
-                  appLanguage == 'tr' ? 'GG.AA.YYYY' : 'MM/DD/YYYY',
+                  context.watch<SettingsProvider>().language == 'tr'
+                      ? 'GG.AA.YYYY'
+                      : 'MM/DD/YYYY',
                   icon: Icons.calendar_today_outlined,
                 ),
               ),
@@ -845,9 +850,10 @@ class _PetFormScreenState extends State<PetFormScreen> {
               AppSpacing.md + AppSpacing.xs,
               AppSpacing.md,
             ),
-            child: PrimaryButton(
+              child: PrimaryButton(
               text: AppStrings.get('saveProfile'),
-              onPressed: _saveProfile,
+              // Disabled while saving (null = disabled button).
+              onPressed: _isSaving ? null : _saveProfile,
             ),
           ),
         ),

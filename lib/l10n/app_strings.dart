@@ -68,6 +68,11 @@ class AppStrings {
       'petSaved': 'Pet Saved',
       'noPetsYet': 'No pets yet',
       'noPetsMessage': 'Add your first pet to start tracking their care.',
+      'petsLoadErrorTitle': "Couldn't load your pets",
+      'petsLoadError': 'Check your internet connection and try again.',
+      'petSaveError': "Couldn't save the pet. Please try again.",
+      'petDeleteError': "Couldn't delete the pet. Please try again.",
+      
 
       // My pets
       'myPetsTitle': 'My pets',
@@ -547,6 +552,11 @@ class AppStrings {
       'noPetsYet': 'Henüz hayvan yok',
       'noPetsMessage':
           'Bakımını takip etmeye başlamak için ilk hayvanını ekle.',
+      'petsLoadErrorTitle': 'Hayvanların yüklenemedi',
+      'petsLoadError': 'İnternet bağlantını kontrol edip tekrar dene.',
+      'petSaveError': 'Hayvan kaydedilemedi. Lütfen tekrar dene.',
+      'petDeleteError': 'Hayvan silinemedi. Lütfen tekrar dene.',
+      
 
       // My pets
       'myPetsTitle': 'Hayvanlarım',

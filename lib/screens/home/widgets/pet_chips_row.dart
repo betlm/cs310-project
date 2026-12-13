@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-
-import '../../../data/sample_data.dart';
 import '../../../models/pet.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/species_colors.dart';
 import '../../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/pet_provider.dart';
 import 'dart:math' as math;
 
 
@@ -14,7 +14,9 @@ import 'dart:math' as math;
 /// Tapping a pet makes it the active pet; the last item opens
 /// the Create pet form.
 class PetChipsRow extends StatelessWidget {
-  /// The pet that is currently active, shown with a highlighted ring.
+  
+
+  /// The pet that is currently active, shown with a highlighted ring
   final Pet selectedPet;
   final void Function(Pet pet) onPetSelected;
   final VoidCallback onAddPet;
@@ -27,18 +29,20 @@ class PetChipsRow extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    // The user's pets, shared by Home, Photos and the pet switcher.
+    final pets = context.watch<PetProvider>().pets;
     // Fixed height so the horizontal list can sit inside the vertical ListView.
     return SizedBox(
       height: 92,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         // One chip per pet, plus the "Add pet" chip at the end.
-        itemCount: samplePets.length + 1,
+        itemCount: pets.length + 1,
         itemBuilder: (context, index) {
-          if (index == samplePets.length) {
+          if (index == pets.length) {
             return _AddPetChip(onTap: onAddPet);
           }
-          final pet = samplePets[index];
+          final pet = pets[index];
           return _PetChip(
             pet: pet,
             isSelected: pet.id == selectedPet.id,
