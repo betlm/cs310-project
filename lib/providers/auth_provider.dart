@@ -40,6 +40,13 @@ class AuthProvider extends ChangeNotifier {
   Future<String?> sendPasswordReset(String email) =>
       _guard(() => _service.sendPasswordReset(email));
 
+  
+  Future<String?> updateDisplayName(String name) =>
+      _guard(() => _service.updateDisplayName(name));
+
+  Future<String?> changePassword(String currentPassword, String newPassword) =>
+      _guard(() => _service.changePassword(currentPassword, newPassword));
+
   Future<void> signOut() => _service.signOut();
 
   Future<String?> _guard(Future<void> Function() action) async {

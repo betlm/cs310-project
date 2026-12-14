@@ -56,8 +56,8 @@ class PetService {
   }
 
   /// Changes only the pet's current weight.
-  /// Kept equal to the pet's latest weight entry.
-  Future<void> setWeight(String uid, String petId, double weightKg) {
+  /// Kept equal to the pet's latest weight entry. (null = no entries)
+  Future<void> setWeight(String uid, String petId, double? weightKg) {
     return _pets(uid).doc(petId).update({'weightKg': weightKg});
   }
 

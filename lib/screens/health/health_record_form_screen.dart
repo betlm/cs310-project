@@ -513,8 +513,13 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
       return;
     }
 
-    _showMessage(AppStrings.get('healthSaved'));
+    // Close the form first, then show the message on the Health screen
+    // (same order as the weight sheet), so it is never hidden.
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context, true);
+    messenger.showSnackBar(
+      SnackBar(content: Text(AppStrings.get('healthSaved'))),
+    );
   }
   @override
   Widget build(BuildContext context) {

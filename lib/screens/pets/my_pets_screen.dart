@@ -42,6 +42,8 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
         content: Text(
           '${AppStrings.get('activeProfile')}: ${pet.name}',
         ),
+        // A short info message: 2 seconds instead of the default 4.
+        duration: const Duration(seconds: 2),
       ),
     );
   }

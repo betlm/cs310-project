@@ -16,6 +16,8 @@ import '../../widgets/primary_button.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../models/weight_entry.dart';
+import '../../providers/weight_provider.dart';
 
 /// Create / edit pet form.
 class PetFormScreen extends StatefulWidget {
@@ -228,15 +230,33 @@ class _PetFormScreenState extends State<PetFormScreen> {
     );
 
     final petProvider = context.read<PetProvider>();
+    final weightProvider = context.read<WeightProvider>();
 
     setState(() {
       _isSaving = true;
     });
 
-    // null = saved, otherwise an AppStrings error key
-    final error = existingPet == null
+        final error = existingPet == null
         ? await petProvider.addPet(pet)
         : await petProvider.updatePet(pet);
+
+    // Weight history: a new or changed weight from this form is also
+    // saved as a weight entry dated today, so the Weight screen, the
+    // chart and the pet's current weight always agree.
+    final savedPetId = existingPet?.id ?? petProvider.activePetId;
+    if (error == null &&
+        weight != null &&
+        savedPetId != null &&
+        weight != existingPet?.weightKg) {
+      await weightProvider.addWeight(
+        WeightEntry(
+          id: '',
+          petId: savedPetId,
+          weightKg: weight,
+          date: DateTime.now(),
+        ),
+      );
+    }
 
     if (!mounted) return;
 

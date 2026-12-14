@@ -18,6 +18,9 @@ import 'providers/weight_provider.dart';
 import 'providers/health_provider.dart';
 
 /// Starts Firebase before the app is shown.
+/// Gives the app one place to reach its SnackBars (see builder below).
+final GlobalKey<ScaffoldMessengerState> messengerKey =
+    GlobalKey<ScaffoldMessengerState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -78,6 +81,14 @@ class PetPocketApp extends StatelessWidget {
       themeAnimationDuration: Duration.zero,
       initialRoute: AppRoutes.welcome,
       routes: AppRoutes.routes,
+            scaffoldMessengerKey: messengerKey,
+      // Any touch on the screen closes the current SnackBar and the ones
+      // waiting in the queue, so old messages never pile up.
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => messengerKey.currentState?.clearSnackBars(),
+        child: child,
+      ),
     );
   }
 }
