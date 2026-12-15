@@ -70,9 +70,10 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
     final error = await weightProvider.deleteWeight(entry);
     // The newest entry may have been deleted: use the one before it.
-    final latest = weightProvider.latestFor(entry.petId);
-    if (error == null && latest != null) {
-      await petProvider.syncWeight(entry.petId, latest.weightKg);
+    // No entries left -> the pet has no current weight (null).
+    if (error == null) {
+      final latest = weightProvider.latestFor(entry.petId);
+      await petProvider.syncWeight(entry.petId, latest?.weightKg);
     }
     if (!mounted) return;
 

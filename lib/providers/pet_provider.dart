@@ -30,6 +30,9 @@ class PetProvider extends ChangeNotifier {
   String? get error => _error;
   bool get hasPets => _pets.isNotEmpty;
 
+  /// Id of the selected pet. Right after addPet it is the new pet's id.
+  String? get activePetId => _activePetId;
+
   /// The selected pet. If none was chosen (or it was deleted)
   /// the first pet is used. Null only when the user has no pets
   Pet? get activePet {
@@ -117,7 +120,7 @@ class PetProvider extends ChangeNotifier {
 
   /// Sets the pet's current weight to its latest weight entry
   /// Skips the write if the value is already the same
-  Future<void> syncWeight(String petId, double weightKg) async {
+  Future<void> syncWeight(String petId, double? weightKg) async {
     final uid = _uid;
     if (uid == null) return;
 

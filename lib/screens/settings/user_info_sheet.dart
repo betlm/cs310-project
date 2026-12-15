@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/form_validators.dart';
 
 import 'package:provider/provider.dart';
 
@@ -55,6 +53,12 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+
+  /// True while saving (Save button is disabled).
+  bool _isSaving = false;
+
+  /// Error shown inside the sheet (AppStrings key), null = no error.
+  String? _errorKey;
 
   @override
   void dispose() {
@@ -111,25 +115,53 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
   }
 
   /// Checks for saves the name and e-mail, closes the sheet and shows a short message
-  void _save() {
+    /// Saves the name (and the password, if one was typed) to Firebase Auth.
+  /// On error the sheet stays open and shows the message.
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final passwordChanged = _changingPassword;
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final newName = _nameController.text.trim();
+    final changingPassword = _changingPassword;
 
-    userName = _nameController.text.trim();
-    userEmail = _emailController.text.trim();
-    // The password is not stored yet
-    ScaffoldMessenger.of(context).showSnackBar(
+    setState(() {
+      _isSaving = true;
+      _errorKey = null;
+    });
+
+    String? error;
+
+    // Only call Firebase if the name really changed.
+    if (newName != auth.displayName) {
+      error = await auth.updateDisplayName(newName);
+    }
+
+    if (error == null && changingPassword) {
+      error = await auth.changePassword(
+        _currentPasswordController.text,
+        _newPasswordController.text,
+      );
+    }
+
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() {
+        _isSaving = false;
+        _errorKey = error;
+      });
+      return;
+    }
+
+    Navigator.pop(context);
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
-          passwordChanged
-              ? AppStrings.get('profileUpdatedPasswordUnavailable')
-              : AppStrings.get('profileUpdated'),
+          AppStrings.get(changingPassword ? 'passwordChanged' : 'profileUpdated'),
         ),
       ),
     );
-
-    Navigator.pop(context);
   }
 
   Widget _label(String text) {
@@ -232,15 +264,15 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                 ),
                 const SizedBox(height: 14),
                 _label(AppStrings.get('email')),
+                // E-mail comes from Firebase and cannot be edited here.
                 TextFormField(
                   controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: fieldText,
-                  validator: validateEmail,
+                  readOnly: true,
+                  style: fieldText.copyWith(color: AppColors.secondaryText),
                   decoration: _inputDecoration(
                     AppStrings.get('emailHint'),
                     icon: Icons.mail_outline,
-                  ),
+                  ).copyWith(helperText: AppStrings.get('emailReadOnly')),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Divider(height: 1, color: AppColors.cardBorder),
@@ -329,6 +361,19 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
+                // Save error, shown above the buttons
+                if (_errorKey != null) ...[
+                  Text(
+                    AppStrings.get(_errorKey!),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
                 // Buttons
                 Row(
                   children: [
@@ -361,7 +406,7 @@ class _UserInfoSheetState extends State<_UserInfoSheet> {
                     Expanded(
                       flex: 3,
                       child: ElevatedButton(
-                        onPressed: _save,
+                        onPressed: _isSaving ? null : _save,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: AppColors.darkGreen,

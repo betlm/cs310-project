@@ -33,6 +33,10 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
   /// True while the entry is being saved (Save button is disabled).
   bool _isSaving = false;
 
+  /// Error shown inside the sheet (AppStrings key), null = no error.
+  /// A SnackBar would be hidden behind the sheet.
+  String? _errorKey;
+
   bool get _isEditing => widget.entry != null;
 
   @override
@@ -96,6 +100,7 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
 
     setState(() {
       _isSaving = true;
+      _errorKey = null;
     });
 
     final error = existingEntry == null
@@ -104,16 +109,25 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
 
     // Keep the pet's current weight equal to its newest entry.
     // (An old date may have been added, so we look for the newest one.)
-    final latest = weightProvider.latestFor(widget.petId);
-    if (error == null && latest != null) {
-      await petProvider.syncWeight(widget.petId, latest.weightKg);
+    if (error == null) {
+      final latest = weightProvider.latestFor(widget.petId);
+      await petProvider.syncWeight(widget.petId, latest?.weightKg);
     }
 
     if (!mounted) return;
 
-    Navigator.pop(context, error == null);
+    if (error != null) {
+      // Stay open so the typed weight is not lost.
+      setState(() {
+        _isSaving = false;
+        _errorKey = error;
+      });
+      return;
+    }
+
+    Navigator.pop(context, true);
     messenger.showSnackBar(
-      SnackBar(content: Text(AppStrings.get(error ?? 'weightSaved'))),
+      SnackBar(content: Text(AppStrings.get('weightSaved'))),
     );
   }
 
@@ -245,6 +259,18 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
                     ),
                   ),
                   const SizedBox(height: 22),
+                  // Save error, shown above the buttons
+                  if (_errorKey != null) ...[
+                    Text(
+                      AppStrings.get(_errorKey!),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // Action buttons
                   Row(

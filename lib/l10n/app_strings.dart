@@ -266,6 +266,9 @@ class AppStrings {
       'passwordsDontMatch': 'Passwords do not match',
       'profileUpdatedPasswordUnavailable': 'Profile saved. Password changes are unavailable in this version.',
       'profileUpdated': 'Profile updated.',
+      'passwordChanged': 'Profile and password updated.',
+      'emailReadOnly': "E-mail can't be changed.",
+      'authErrorWrongCurrentPassword': 'Current password is incorrect.',
 
       // Notifications sheet
       'allowNotifications': 'Allow local reminder notifications',
@@ -776,6 +779,9 @@ class AppStrings {
       'passwordsDontMatch': 'Şifreler eşleşmiyor',
       'profileUpdatedPasswordUnavailable': 'Profil kaydedildi. Bu sürümde şifre değiştirilemez.',
       'profileUpdated': 'Profil güncellendi.',
+      'passwordChanged': 'Profil ve şifre güncellendi.',
+      'emailReadOnly': 'E-posta değiştirilemez.',
+      'authErrorWrongCurrentPassword': 'Mevcut şifre yanlış.',
 
       // Notifications sheet
       'allowNotifications': 'Yerel hatırlatıcı bildirimlerine izin ver',

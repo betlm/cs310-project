@@ -33,9 +33,47 @@ class AuthService {
 
   Future<void> signOut() => _auth.signOut();
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// Changes the signed-in user's name (shown on the Profile card).
+  Future<void> updateDisplayName(String name) => _run(() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('authErrorGeneric');
+    await user.updateDisplayName(name.trim());
+    // Reload so userChanges() sends the new name to AuthProvider.
+    await user.reload();
+  });
+
+  /// Changes the password. Firebase asks for a recent sign-in first,
+  /// so the current password is checked again (re-authentication).
+  Future<void> changePassword(String currentPassword, String newPassword) =>
+      _run(() async {
+        final user = _auth.currentUser;
+        final email = user?.email;
+        if (user == null || email == null) {
+          throw const AuthFailure('authErrorGeneric');
+        }
+
+        final credential = EmailAuthProvider.credential(
+          email: email,
+          password: currentPassword,
+        );
+        try {
+          await user.reauthenticateWithCredential(credential);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'invalid-credential' || e.code == 'wrong-password') {
+            throw const AuthFailure('authErrorWrongCurrentPassword');
+          }
+          rethrow;
+        }
+
+        await user.updatePassword(newPassword);
+      });
+
+    Future<void> _run(Future<void> Function() action) async {
     try {
       await action();
+    } on AuthFailure {
+      // Already has the right message key: pass it on unchanged.
+      rethrow;
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(_keyFor(e.code));
     } catch (_) {
