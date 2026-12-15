@@ -343,6 +343,11 @@ class AppStrings {
       'healthDeleteError': "Couldn't delete the record. Please try again.",
       'healthSaved': 'Health record saved.',
       'healthDeleted': 'Health record deleted.',
+      'ocrFillFromPhoto': 'Fill from photo',
+      'ocrScanning': 'Reading photo...',
+      'ocrFilled': 'Form filled from the photo. Please check the details.',
+      'ocrNothingFound': 'No text found in this photo.',
+      'ocrFailed': 'Could not read the photo.',
 
       // Health record form
       'createEditRecord': 'Create / edit record',
@@ -859,6 +864,11 @@ class AppStrings {
       'healthDeleteError': 'Kayıt silinemedi. Lütfen tekrar dene.',
       'healthSaved': 'Sağlık kaydı kaydedildi.',
       'healthDeleted': 'Sağlık kaydı silindi.',
+      'ocrFillFromPhoto': 'Fotoğraftan doldur',
+      'ocrScanning': 'Fotoğraf okunuyor...',
+      'ocrFilled': 'Form fotoğraftan dolduruldu. Lütfen bilgileri kontrol et.',
+      'ocrNothingFound': 'Bu fotoğrafta yazı bulunamadı.',
+      'ocrFailed': 'Fotoğraf okunamadı.',
 
       // Health record form
       'createEditRecord': 'Kayıt oluştur / düzenle',
