@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../data/app_state.dart';
+
 /// Thrown by AuthService; [key] is an AppStrings key.
 class AuthFailure implements Exception {
   final String key;
@@ -26,10 +28,17 @@ class AuthService {
           password: password,
         );
         await cred.user?.updateDisplayName(name.trim());
+        // Verification email. A failure here must not block the sign-up.
+        try {
+          await _auth.setLanguageCode(appLanguage);
+          await cred.user?.sendEmailVerification();
+        } catch (_) {}
       });
 
-  Future<void> sendPasswordReset(String email) =>
-      _run(() => _auth.sendPasswordResetEmail(email: email.trim()));
+  Future<void> sendPasswordReset(String email) => _run(() async {
+    await _auth.setLanguageCode(appLanguage);
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  });
 
   Future<void> signOut() => _auth.signOut();
 
