@@ -16,6 +16,7 @@ import 'providers/reminder_provider.dart';
 import 'providers/supply_provider.dart';
 import 'providers/weight_provider.dart';
 import 'providers/health_provider.dart';
+import 'providers/photo_provider.dart';
 
 /// Starts Firebase before the app is shown.
 /// Gives the app one place to reach its SnackBars (see builder below).
@@ -57,6 +58,12 @@ Future<void> main() async {
           create: (_) => HealthProvider(),
           update: (_, auth, health) => health!..setUser(auth.uid),
         ),
+        // PhotoProvider also follows the signed-in user
+        ChangeNotifierProxyProvider<AuthProvider, PhotoProvider>(
+          create: (_) => PhotoProvider(),
+          update: (_, auth, photos) => photos!..setUser(auth.uid),
+        ),
+
       ],
       child: const PetPocketApp(),
     ),
