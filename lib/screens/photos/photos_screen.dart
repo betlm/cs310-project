@@ -1,11 +1,15 @@
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../data/app_state.dart';
-import '../../data/sample_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/pet_provider.dart';
+import '../../providers/photo_provider.dart';
+import '../../routes/app_routes.dart';
+import '../../widgets/empty_state.dart';
 import '../../models/pet.dart';
 import '../../models/pet_photo.dart';
 import '../../theme/app_colors.dart';
@@ -28,7 +32,19 @@ class _PhotosScreenState extends State<PhotosScreen> {
 
   bool _isSelectionMode = false;
 
-  List<PetPhoto> get _photos => photosFor(activePet.id);
+  /// True while a photo is being saved
+  bool _isSaving = false;
+
+  /// Largest photo we accept. One Firestore document can hold 1 MB, and the
+  /// text version of an image is about a third bigger than the image.
+  static const int _maxPhotoBytes = 650 * 1024;
+
+  /// The selected pet (PetProvider). build() checks that there is one
+  /// before any of the album screen is shown.
+  Pet get activePet => context.read<PetProvider>().activePet!;
+
+  List<PetPhoto> get _photos =>
+      context.read<PhotoProvider>().photosFor(activePet.id);
 
   void _startSelection() {
     if (_photos.isEmpty) return;
@@ -78,8 +94,8 @@ class _PhotosScreenState extends State<PhotosScreen> {
                 PetChipsRow(
                   selectedPet: activePet,
                   onPetSelected: (Pet pet) {
+                    context.read<PetProvider>().selectPet(pet);
                     setState(() {
-                      activePet = pet;
                       _isSelectionMode = false;
                     });
 
@@ -105,43 +121,56 @@ class _PhotosScreenState extends State<PhotosScreen> {
     );
   }
 
+  /// Shows a short message at the bottom (AppStrings key).
+  void _showMessage(String key) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(AppStrings.get(key))));
+  }
+
   Future<void> _addPhoto(ImageSource source) async {
+    if (_isSaving) return;
+
     final petId = activePet.id;
+    final photoProvider = context.read<PhotoProvider>();
 
     try {
+      // A small, compressed copy: the picture is saved inside Firestore,
+      // and one Firestore document can hold at most 1 MB.
       final XFile? image = await _picker.pickImage(
         source: source,
-        imageQuality: 85,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 60,
       );
 
       if (image == null || !mounted) return;
 
-      setState(() {
-        samplePhotos.add(
-          PetPhoto(
-            id: 'photo-${DateTime.now().microsecondsSinceEpoch}',
-            petId: petId,
-            imageUrl: image.path,
-            addedAt: DateTime.now(),
-          ),
-        );
-      });
+      final bytes = await image.readAsBytes();
+      if (bytes.length > _maxPhotoBytes) {
+        _showMessage('photoTooLarge');
+        return;
+      }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.get('photoAdded')),
+      setState(() => _isSaving = true);
+
+      final errorKey = await photoProvider.addPhoto(
+        PetPhoto(
+          id: '',
+          petId: petId,
+          imageUrl: 'data:image/jpeg;base64,${base64Encode(bytes)}',
+          addedAt: DateTime.now(),
         ),
       );
+
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showMessage(errorKey ?? 'photoAdded');
     } catch (_) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.get('couldNotAddPhoto'),
-          ),
-        ),
-      );
+      setState(() => _isSaving = false);
+      _showMessage('couldNotAddPhoto');
     }
   }
 
@@ -160,6 +189,20 @@ class _PhotosScreenState extends State<PhotosScreen> {
 
   Widget _photoImage(PetPhoto photo) {
     final path = photo.imageUrl;
+
+    // A photo saved in Firestore: decode the text back into an image.
+    if (path.startsWith('data:image')) {
+      return Image.memory(
+        base64Decode(path.substring(path.indexOf(',') + 1)),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) {
+          return _imageFallback();
+        },
+      );
+    }
 
     if (path.startsWith('assets/')) {
       return Image.asset(
@@ -199,29 +242,14 @@ class _PhotosScreenState extends State<PhotosScreen> {
 
   // Single photo deletion.
   // The confirmation is handled by PhotoDetailScreen.
-  void _deletePhoto(
-    PetPhoto photo,
-    BuildContext dialogContext,
-  ) {
-    setState(() {
-      samplePhotos.removeWhere(
-        (item) =>
-            item.id == photo.id &&
-            item.petId == photo.petId,
-      );
-    });
+  Future<void> _deletePhoto(PetPhoto photo, BuildContext dialogContext) async {
+    final errorKey = await context.read<PhotoProvider>().deletePhoto(photo);
 
     if (dialogContext.mounted) {
       Navigator.pop(dialogContext);
     }
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.get('photoDeleted')),
-        ),
-      );
-    }
+    _showMessage(errorKey ?? 'photoDeleted');
   }
 
   Future<void> _openPhoto(PetPhoto photo) async {
@@ -244,21 +272,24 @@ class _PhotosScreenState extends State<PhotosScreen> {
   }
 
   // Delete only selected photos from the current pet's album.
-  void _deleteSelectedPhotos(Set<String> selectedIds) {
+  Future<void> _deleteSelectedPhotos(Set<String> selectedIds) async {
     if (selectedIds.isEmpty) return;
 
-    final petId = activePet.id;
     final count = selectedIds.length;
 
-    setState(() {
-      samplePhotos.removeWhere(
-        (photo) =>
-            photo.petId == petId &&
-            selectedIds.contains(photo.id),
-      );
+    final errorKey = await context.read<PhotoProvider>().deletePhotos(
+      selectedIds.toList(),
+    );
+    if (!mounted) return;
 
+    setState(() {
       _isSelectionMode = false;
     });
+
+    if (errorKey != null) {
+      _showMessage(errorKey);
+      return;
+    }
 
     
     ScaffoldMessenger.of(context).showSnackBar(
@@ -482,6 +513,66 @@ class _PhotosScreenState extends State<PhotosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final petProvider = context.watch<PetProvider>();
+    final photoProvider = context.watch<PhotoProvider>();
+
+    final stateAppBar = AppBar(
+      backgroundColor: AppColors.appBar,
+      centerTitle: true,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      title: Text(
+        AppStrings.get('photos'),
+        style: TextStyle(
+          fontFamily: 'Manrope',
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: AppColors.darkGreen,
+        ),
+      ),
+    );
+
+    // Loading state
+    if (petProvider.isLoading || photoProvider.isLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    // Error state
+    final errorKey = petProvider.error ?? photoProvider.error;
+    if (errorKey != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.cloud_off,
+          title: AppStrings.get('photosLoadErrorTitle'),
+          message: AppStrings.get(errorKey),
+        ),
+      );
+    }
+
+    // Empty state: no pet yet, so there is no album to show
+    if (petProvider.activePet == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: stateAppBar,
+        body: EmptyState(
+          icon: Icons.pets,
+          title: AppStrings.get('noPetsYet'),
+          message: AppStrings.get('addPetFirst'),
+          buttonText: AppStrings.get('addPet'),
+          onButtonPressed: () =>
+              Navigator.pushNamed(context, AppRoutes.petForm),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
