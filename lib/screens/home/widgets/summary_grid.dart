@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../data/app_state.dart';
+import '../../../providers/photo_provider.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/reminder_provider.dart';
 import '../../../routes/app_routes.dart';
@@ -26,7 +26,7 @@ class SummaryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final healthCount = context.watch<HealthProvider>().countFor(petId);
     final pendingSupplies = context.watch<SupplyProvider>().pendingCountFor(petId);
-    final photoCount = photosFor(petId).length;
+    final photoCount = context.watch<PhotoProvider>().countFor(petId);
     final activeReminders = context
       .watch<ReminderProvider>()
       .upcomingCountFor(petId);

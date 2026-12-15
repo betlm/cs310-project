@@ -1,4 +1,5 @@
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,17 @@ class PhotoDetailScreen extends StatelessWidget {
 
   Widget _photoImage() {
     final path = photo.imageUrl;
+
+    // A photo saved in Firestore: decode the text back into an image.
+    if (path.startsWith('data:image')) {
+      return Image.memory(
+        base64Decode(path.substring(path.indexOf(',') + 1)),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) => _imageFallback(),
+      );
+    }
 
     if (path.startsWith('assets/')) {
       return Image.asset(
