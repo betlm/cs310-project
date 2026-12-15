@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/health_provider.dart';
+import '../../services/ocr_service.dart';
 import '../../models/health_record.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -43,6 +44,10 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
   bool _isTypeMenuOpen = false;
   bool _isPickingPhoto = false;
   XFile? _selectedPhoto;
+
+  /// Reads the text of the chosen photo (on the phone, no internet needed)
+  final _ocr = OcrService();
+  bool _isScanning = false;
 
   @override
   void initState() {
@@ -297,6 +302,51 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
           _isPickingPhoto = false;
         });
       }
+    }
+  }
+  
+  /// Reads the chosen photo and fills the form with what it finds.
+  /// The user can still change everything before saving.
+  Future<void> _scanPhoto() async {
+    final photo = _selectedPhoto;
+    if (photo == null || _isScanning) return;
+
+    setState(() => _isScanning = true);
+
+    try {
+      final result = await _ocr.scan(photo.path);
+      if (!mounted) return;
+
+      if (result.isEmpty) {
+        _showMessage(AppStrings.get('ocrNothingFound'));
+        return;
+      }
+
+      setState(() {
+        if (result.type != null) {
+          // Title follows the app language (e.g. "Vaccination" / "Aşı")
+          _selectedType = result.type!;
+          _titleController.text = _typeLabel(result.type!);
+        } else if (result.title != null) {
+          _titleController.text = result.title!;
+        }
+        if (result.date != null) _selectedDate = result.date!;
+
+        // When the type is known the title no longer comes from the photo,
+        // so the whole text from the photo goes into the notes.
+        final text = result.type != null
+            ? result.rawText.trim()
+            : (result.notes ?? '');
+        if (text.isNotEmpty) {
+          _notesController.text =
+              text.length > 400 ? text.substring(0, 400) : text;
+        }
+      });
+      _showMessage(AppStrings.get('ocrFilled'));
+    } catch (_) {
+      _showMessage(AppStrings.get('ocrFailed'));
+    } finally {
+      if (mounted) setState(() => _isScanning = false);
     }
   }
 
@@ -569,6 +619,34 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
             ),
             const SizedBox(height: AppSpacing.md),
             _photoField(),
+            if (_selectedPhoto != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                onPressed: _isScanning ? null : _scanPhoto,
+                icon: _isScanning
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(
+                  AppStrings.get(
+                    _isScanning ? 'ocrScanning' : 'ocrFillFromPhoto',
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.darkGreen,
+                  side: BorderSide(color: AppColors.fieldBorder, width: 1.5),
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusMedium,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
