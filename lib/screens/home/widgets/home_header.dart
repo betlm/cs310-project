@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../l10n/app_strings.dart';
+import 'map_sheet.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../../providers/settings_provider.dart';
 
-/// Logo, app name, subtitle and the Light/Dark toggle at the top of Home.
+/// Logo, app name, subtitle and the map button at the top of Home.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when theme or language changes (HomeHeader is const)
+    context.watch<SettingsProvider>();
     final textTheme = Theme.of(context).textTheme;
 
     return Row(
@@ -52,81 +55,34 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        const _ThemeToggle(),
+        const _MapButton(),
       ],
     );
   }
 }
 
-/// Light / Dark segmented toggle. Uses the same setting as Preferences so both always show the same choice.
-class _ThemeToggle extends StatelessWidget {
-  const _ThemeToggle();
-
-  /// Saves the choice; SettingsProvider updates every screen.
-  void _select(BuildContext context, String value) {
-    context.read<SettingsProvider>().setAppearance(value);
-  }
+/// Map button at the top right of Home: opens the map sheet
+/// (nearby vets and pet shops on Google Maps)
+class _MapButton extends StatelessWidget {
+  const _MapButton();
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<SettingsProvider>().isDark;
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.lightMint,
-        border: Border.all(color: AppColors.mintBorder),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _option(
-            AppStrings.get('light'),
-            selected: !isDark,
-            onTap: () => _select(context, 'light'),
-          ),
-          const SizedBox(width: 2),
-          _option(
-            AppStrings.get('dark'),
-            selected: isDark,
-            onTap: () => _select(context, 'dark'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// One side of the toggle; the selected side gets a cream background
-  /// and a small shadow.
-  Widget _option(
-    String label, {
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () => showMapSheet(context),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        width: 48,
+        height: 48,
         decoration: BoxDecoration(
-          color: selected ? AppColors.background : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.cardShadow,
-                    blurRadius: 7,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
+          color: AppColors.lightMint,
+          border: Border.all(color: AppColors.mintBorder),
+          borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'DM Sans',
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: selected ? AppColors.darkGreen : AppColors.secondaryText,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Image.asset(
+            'assets/images/icon_map_pin.png',
+            color: AppColors.mapIcon,
           ),
         ),
       ),

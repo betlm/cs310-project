@@ -52,6 +52,13 @@ class AppStrings {
       'updated': 'Updated',
       'year': 'year',
       'years': 'years',
+      'mapSheetTitle': 'Nearby places',
+      'mapVets': 'Veterinarians',
+      'mapPetShops': 'Pet shops',
+      'mapOpensInGoogleMaps': 'Opens in Google Maps',
+      'mapOpenError': "Couldn't open Google Maps.",
+      'mapVetsQuery': 'veterinarian',
+      'mapPetShopsQuery': 'pet shop',
 
       // Species
       'cat': 'Cat',
@@ -574,6 +581,13 @@ class AppStrings {
       'updated': 'Güncellendi',
       'year': 'yaş',
       'years': 'yaş',
+      'mapSheetTitle': 'Yakındaki yerler',
+      'mapVets': 'Veterinerler',
+      'mapPetShops': 'Pet shoplar',
+      'mapOpensInGoogleMaps': "Google Haritalar'da açılır",
+      'mapOpenError': 'Google Haritalar açılamadı.',
+      'mapVetsQuery': 'veteriner',
+      'mapPetShopsQuery': 'pet shop',
 
       // Species
       'cat': 'Kedi',
