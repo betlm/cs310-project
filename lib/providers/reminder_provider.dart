@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../data/app_state.dart' as app_state;
 import '../models/reminder.dart';
 import '../services/reminder_service.dart';
+import '../services/notification_service.dart';
 
 /// Shared reminder state: all reminders of the signed-in user.
 ///
@@ -64,6 +65,8 @@ class ReminderProvider extends ChangeNotifier {
 
     if (uid == null) {
       _isLoading = false;
+      // Signed out: no reminders should ring on this phone
+      NotificationService.instance.cancelAll();
       return;
     }
 
@@ -73,6 +76,8 @@ class ReminderProvider extends ChangeNotifier {
         .listen(
           (reminders) {
             _reminders = reminders;
+            // Keep the phone's notifications equal to this list.
+            NotificationService.instance.syncReminders(reminders);
             _isLoading = false;
             _error = null;
             notifyListeners();

@@ -17,6 +17,7 @@ import 'providers/supply_provider.dart';
 import 'providers/weight_provider.dart';
 import 'providers/health_provider.dart';
 import 'providers/photo_provider.dart';
+import 'services/notification_service.dart';
 
 /// Starts Firebase before the app is shown.
 /// Gives the app one place to reach its SnackBars (see builder below).
@@ -28,6 +29,8 @@ Future<void> main() async {
   // Saved theme and language (SharedPreferences)
   final settings = SettingsProvider();
   await settings.load();
+  // Reminder notifications (flutter_local_notifications)
+  await NotificationService.instance.init();
   runApp(
     MultiProvider(
       providers: [

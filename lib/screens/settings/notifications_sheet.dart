@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../data/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/primary_button.dart';
 import '../../l10n/app_strings.dart';
+import 'package:provider/provider.dart';
+import '../../providers/settings_provider.dart';
 
 /// Opens the "Notifications" sheet from the bottom, where the user can turn local reminder notifications on or off
 
@@ -84,11 +85,10 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Switch(
-                    value: notificationsEnabled,
+                    value: context.watch<SettingsProvider>().notificationsOn,
                     onChanged: (value) {
-                      setState(() {
-                        notificationsEnabled = value;
-                      });
+                      // Saved and applied to the phone's notifications
+                      context.read<SettingsProvider>().setNotificationsOn(value);
                     },
                     activeThumbColor: AppColors.white,
                     activeTrackColor: AppColors.primary,
