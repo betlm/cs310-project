@@ -14,7 +14,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError('iOS is not configured yet.');
+        return ios;
       default:
         throw UnsupportedError(
           'PetPocket is not configured for this platform.',
@@ -28,5 +28,15 @@ class DefaultFirebaseOptions {
     messagingSenderId: '114792707441',
     projectId: 'petpocket-group44',
     storageBucket: 'petpocket-group44.firebasestorage.app',
+  );
+
+  // iOS app "PetPocket iOS" in Firebase (bundle id com.cs310group44.petpocket)
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyD3AES9Lp283V2av0Jp1A8_qelGEwLS7ks',
+    appId: '1:114792707441:ios:a874bb9155e896306e32d0',
+    messagingSenderId: '114792707441',
+    projectId: 'petpocket-group44',
+    storageBucket: 'petpocket-group44.firebasestorage.app',
+    iosBundleId: 'com.cs310group44.petpocket',
   );
 }
