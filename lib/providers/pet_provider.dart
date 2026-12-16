@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/app_state.dart' as app_state;
 import '../models/pet.dart';
 import '../services/pet_service.dart';
 
@@ -67,7 +66,6 @@ class PetProvider extends ChangeNotifier {
         _pets = pets;
         _isLoading = false;
         _error = null;
-        _syncGlobalActivePet();
         notifyListeners();
       },
       onError: (Object e) {
@@ -86,7 +84,6 @@ class PetProvider extends ChangeNotifier {
   /// Makes [pet] the active pet everywhere in the app
   void selectPet(Pet pet) {
     _activePetId = pet.id;
-    _syncGlobalActivePet();
     notifyListeners();
   }
 
@@ -96,7 +93,6 @@ class PetProvider extends ChangeNotifier {
     if (uid == null) return 'petSaveError';
     try {
       _activePetId = await _service.addPet(uid, pet);
-      _syncGlobalActivePet();
       notifyListeners();
       return null;
     } catch (e) {
@@ -146,18 +142,6 @@ class PetProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('PetProvider delete error: $e');
       return 'petDeleteError';
-    }
-  }
-
-  // ---------- Bridge ----------
-
-  /// Some screens (Reminders, Health, Photos) still read the global
-  /// activePet from app_state.dart. Keep it in sync until they move
-  /// to PetProvider too.
-  void _syncGlobalActivePet() {
-    final pet = activePet;
-    if (pet != null) {
-      app_state.activePet = pet;
     }
   }
 
