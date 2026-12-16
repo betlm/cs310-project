@@ -72,6 +72,9 @@ class AppColors {
   static Color get secondaryText =>
       isDarkMode() ? const Color(0xFFBEC1BA) : const Color(0xFF647A74);
 
+  static Color get mapIcon =>
+      isDarkMode() ? primary : const Color(0xFF2E8B74);
+
   static Color get lightMint =>
       isDarkMode() ? const Color(0xFF3B5B54) : const Color(0xFFE9F7F2);
 
