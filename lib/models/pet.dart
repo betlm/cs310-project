@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 /// The species options shown as cards in the Create / edit pet form.
@@ -22,7 +23,9 @@ class Pet {
   final String? microchipNumber;
   final String? tagInfo;
   final String? avatarAsset; // local image, 
-  final String? photoPath; // photo picked from the gallery in the pet form
+  /// Profile photo picked in the pet form (small JPEG bytes).
+  /// Saved in Firestore as base64 text, so it shows on every device.
+  final Uint8List? photoBytes;
 
   const Pet({
     required this.id,
@@ -36,7 +39,7 @@ class Pet {
     this.microchipNumber,
     this.tagInfo,
     this.avatarAsset,
-    this.photoPath,
+    this.photoBytes,
   });
 
 
@@ -57,7 +60,7 @@ class Pet {
       'microchipNumber': microchipNumber,
       'tagInfo': tagInfo,
       'avatarAsset': avatarAsset,
-      'photoPath': photoPath,
+      'photoData': photoBytes == null ? null : base64Encode(photoBytes!),
     };
   }
   /// Builds a pet from a Firestore document.
@@ -75,7 +78,7 @@ class Pet {
       microchipNumber: map['microchipNumber'] as String?,
       tagInfo: map['tagInfo'] as String?,
       avatarAsset: map['avatarAsset'] as String?,
-      photoPath: map['photoPath'] as String?,
+      photoBytes: _photoFrom(map['photoData']),
     );
   }
 
@@ -92,6 +95,16 @@ class Pet {
       (s) => s.name == value,
       orElse: () => PetSex.unknown,
     );
+  }
+
+  /// base64 text from Firestore -> photo bytes. Broken text = no photo.
+  static Uint8List? _photoFrom(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    try {
+      return base64Decode(value);
+    } catch (e) {
+      return null;
+    }
   }
   // ---------- UI ----------
 
@@ -121,8 +134,8 @@ class Pet {
   
   /// Image to show in avatars: the picked photo if there is one otherwise the local avatar image.
   ImageProvider get avatarImage {
-    if (photoPath != null) {
-      return FileImage(File(photoPath!));
+    if (photoBytes != null) {
+      return MemoryImage(photoBytes!);
     }
     return AssetImage(avatarPath);
   }

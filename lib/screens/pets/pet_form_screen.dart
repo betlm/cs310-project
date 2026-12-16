@@ -1,6 +1,5 @@
-import 'dart:io';
 import 'dart:math' as math;
-
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../l10n/app_strings.dart';
@@ -39,7 +38,8 @@ class _PetFormScreenState extends State<PetFormScreen> {
   final _imagePicker = ImagePicker();
   static const int _maxImageBytes = 10 * 1024 * 1024;
 
-  XFile? _selectedPhoto;
+  /// The chosen profile photo (small JPEG bytes), null = no photo.
+  Uint8List? _photoBytes;
   bool _isPickingPhoto = false;
 
   final _nameController = TextEditingController();
@@ -96,9 +96,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
 
     _selectedSex = pet.sex;
     // Show the pet's saved photo in the photo circle
-    if (pet.photoPath != null) {
-      _selectedPhoto = XFile(pet.photoPath!);
-    }
+    _photoBytes = pet.photoBytes;
     _microchipController.text = pet.microchipNumber ?? '';
     _tagController.text = pet.tagInfo ?? '';
 
@@ -131,7 +129,14 @@ class _PetFormScreenState extends State<PetFormScreen> {
     });
 
     try {
-      final photo = await _imagePicker.pickImage(source: ImageSource.gallery);
+      // Made small by the picker: a 512 px JPEG is enough for an avatar
+      // and stays far below Firestore's 1 MB document limit.
+      final photo = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 70,
+      );
 
       if (photo == null) return;
 
@@ -142,9 +147,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
         return;
       }
 
-      final size = await photo.length();
+      final bytes = await photo.readAsBytes();
 
-      if (size > _maxImageBytes) {
+      if (bytes.length > _maxImageBytes) {
         _showMessage(AppStrings.get('imageTooLarge'));
         return;
       }
@@ -152,7 +157,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
       if (!mounted) return;
 
       setState(() {
-        _selectedPhoto = photo;
+        _photoBytes = bytes;
       });
     } catch (e) {
       _showMessage(AppStrings.get('photoSelectionFailed'));
@@ -217,7 +222,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
       // New pet: Firestore gives the id. Edit: keep the same id.
       id: existingPet?.id ?? '',
       avatarAsset: existingPet?.avatarAsset,
-      photoPath: _selectedPhoto?.path,
+      photoBytes: _photoBytes,
       name: _nameController.text.trim(),
       species: _selectedSpecies,
       breed: breedToSave,
@@ -311,7 +316,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
   Widget _photoPicker() {
     Widget circle;
 
-    if (_selectedPhoto == null) {
+    if (_photoBytes == null) {
       circle = CustomPaint(
         foregroundPainter: _DashedCirclePainter(color: AppColors.dashedBorder),
         child: Container(
@@ -350,7 +355,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
           CircleAvatar(
             radius: 48,
             backgroundColor: AppColors.cardBorder,
-            backgroundImage: FileImage(File(_selectedPhoto!.path)),
+            backgroundImage: MemoryImage(_photoBytes!),
           ),
           Positioned(
             top: 2,
@@ -358,7 +363,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
             child: GestureDetector(
               onTap: () {
                 setState(() {
-                  _selectedPhoto = null;
+                  _photoBytes = null;
                 });
               },
               child: CircleAvatar(
