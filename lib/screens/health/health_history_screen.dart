@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:dotted_border/dotted_border.dart';
 
@@ -9,6 +8,7 @@ import '../../widgets/empty_state.dart';
 import '../../models/health_record.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/attachment_image.dart';
 import '../../theme/app_text_styles.dart';
 import 'health_record_form_screen.dart';
 import '../../widgets/active_pet_bar.dart';
@@ -88,8 +88,8 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
               children: [
                 // Flexible lets a tall image shrink to fit the screen
                 Flexible(
-                  child: Image.file(
-                    File(path),
+                  child: Image(
+                    image: attachmentImage(path),
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -453,8 +453,8 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                           color: AppColors.cardBorder,
                                         ),
                                         image: DecorationImage(
-                                          image: FileImage(
-                                            File(record.attachmentUrl!),
+                                          image: attachmentImage(
+                                            record.attachmentUrl!,
                                           ),
                                           fit: BoxFit.cover,
                                         ),
