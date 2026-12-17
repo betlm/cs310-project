@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -11,6 +9,7 @@ import '../../models/health_record.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
+import '../../utils/attachment_image.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/app_form_field.dart';
 import '../../widgets/form_field_decoration.dart';
@@ -38,12 +37,16 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
   bool _isSaving = false;
 
   static const int _maxImageBytes = 10 * 1024 * 1024;
+  // Photos are saved inside the Firestore document (limit about 1 MiB).
+  static const int _maxStoredBytes = 700 * 1024;
 
   HealthRecordType _selectedType = HealthRecordType.vaccination;
   DateTime _selectedDate = DateTime.now();
   bool _isTypeMenuOpen = false;
   bool _isPickingPhoto = false;
   XFile? _selectedPhoto;
+  // What gets saved: "data:image/...;base64,..." (or an old file path).
+  String? _attachment;
 
   /// Reads the text of the chosen photo (on the phone, no internet needed)
   final _ocr = OcrService();
@@ -75,7 +78,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
 
       // Show the saved attachment in the photo box
       if (record.attachmentUrl != null) {
-        _selectedPhoto = XFile(record.attachmentUrl!);
+        _attachment = record.attachmentUrl;
       }
     }
   }
@@ -271,7 +274,11 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
     });
 
     try {
-      final photo = await _imagePicker.pickImage(source: ImageSource.gallery);
+      final photo = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 70,
+      );
 
       if (photo == null) return;
 
@@ -289,10 +296,18 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
         return;
       }
 
+      final bytes = await photo.readAsBytes();
+
+      if (bytes.length > _maxStoredBytes) {
+        _showMessage(AppStrings.get('photoSelectionFailed'));
+        return;
+      }
+
       if (!mounted) return;
 
       setState(() {
         _selectedPhoto = photo;
+        _attachment = attachmentDataUrl(bytes, photo.name);
       });
     } catch (_) {
       _showMessage(AppStrings.get('photoSelectionFailed'));
@@ -363,7 +378,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
           // No photo yet: open the gallery. Photo selected: show it big.
           onTap: _isPickingPhoto
               ? null
-              : _selectedPhoto == null
+              : _attachment == null
                   ? _pickPhoto
                   : _showPhoto,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
@@ -372,7 +387,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
               horizontal: AppSpacing.md,
               vertical: AppSpacing.lg,
             ),
-            child: _selectedPhoto == null
+            child: _attachment == null
                 ? Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -410,8 +425,8 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusSmall,
                         ),
-                        child: Image.file(
-                          File(_selectedPhoto!.path),
+                        child: Image(
+                          image: attachmentImage(_attachment!),
                           height: 150,
                           width: double.infinity,
                           fit: BoxFit.cover,
@@ -428,7 +443,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
-                              _selectedPhoto!.name,
+                              _selectedPhoto?.name ?? AppStrings.get('photo'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodyMedium,
@@ -439,6 +454,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
                             onPressed: () {
                               setState(() {
                                 _selectedPhoto = null;
+                                _attachment = null;
                               });
                             },
                             icon: const Icon(
@@ -471,8 +487,8 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
               children: [
                 // Flexible lets a tall image shrink to fit the screen.
                 Flexible(
-                  child: Image.file(
-                    File(_selectedPhoto!.path),
+                  child: Image(
+                    image: attachmentImage(_attachment!),
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -544,7 +560,7 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
       title: titleToSave,
       date: _selectedDate,
       notes: notesToSave,
-      attachmentUrl: _selectedPhoto?.path,
+      attachmentUrl: _attachment,
     );
 
     final healthProvider = context.read<HealthProvider>();
