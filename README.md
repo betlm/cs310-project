@@ -33,6 +33,8 @@ medical advice.
 
 **Step 2 Coordinator:** Ayça Ceylin Oktay
 
+**Step 3 Coordinator:** Betül Merey
+
 ## Tech Stack
 
 - Flutter 3.47.5 (stable channel), Dart 3.13.4
