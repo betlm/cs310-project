@@ -14,7 +14,6 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/pet_switcher_sheet.dart';
 import '../../widgets/square_icon_button.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import '../../utils/date_format.dart';
 import '../../theme/reminder_category_colors.dart';
 
@@ -60,11 +59,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       context: context,
       title: AppStrings.get('deleteReminderTitle').replaceAll(
         '{name}',
-        SampleLocalization.text(
-          id: reminder.id,
-          field: 'title',
-          value: reminder.title,
-        ),
+        reminder.title,
       ),
       message: AppStrings.get('deleteReminderMessage'),
       confirmText: AppStrings.get('delete'),
@@ -174,11 +169,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  SampleLocalization.text(
-                    id: reminder.id,
-                    field: 'title',
-                    value: reminder.title,
-                  ),
+                  reminder.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(

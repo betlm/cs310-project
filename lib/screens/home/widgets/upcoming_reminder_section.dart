@@ -5,7 +5,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../utils/date_format.dart';
 import '../../../l10n/app_strings.dart';
-import '../../../utils/sample_localization.dart';
 
 /// "Upcoming Reminders" title with a "See all" link and a card
 /// for the next reminder of the active pet.
@@ -115,11 +114,7 @@ class _ReminderTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    SampleLocalization.text(
-                      id: reminder.id,
-                      field: 'title',
-                      value: reminder.title,
-                    ),
+                    reminder.title,
                     style: TextStyle(
                       fontFamily: 'Manrope',
                       fontSize: 14,

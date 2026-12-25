@@ -8,7 +8,6 @@ import '../../theme/species_colors.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../l10n/app_strings.dart';
 import '../../utils/pet_format.dart';
-import '../../utils/sample_localization.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pet_provider.dart';
 
@@ -114,11 +113,7 @@ class _PetDetailsContent extends StatelessWidget {
       return species;
     }
 
-    final localizedBreed = SampleLocalization.text(
-      id: pet.id,
-      field: 'breed',
-      value: breed,
-    );
+    final localizedBreed = breed;
 
     return '$species · $localizedBreed';
   }

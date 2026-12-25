@@ -6,7 +6,6 @@ import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../models/supply_item.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -60,29 +59,17 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
 
     _editingItem = arguments;
 
-    _nameController.text = SampleLocalization.text(
-      id: arguments.id,
-      field: 'name',
-      value: arguments.name,
-    );
+    _nameController.text = arguments.name;
 
     _quantityController.text = '${arguments.quantity}';
 
     _unitController.text = arguments.unit == null
         ? ''
-        : SampleLocalization.text(
-            id: arguments.id,
-            field: 'unit',
-            value: arguments.unit!,
-          );
+        : arguments.unit!;
 
     _noteController.text = arguments.note == null
         ? ''
-        : SampleLocalization.text(
-            id: arguments.id,
-            field: 'note',
-            value: arguments.note!,
-          );
+        : arguments.note!;
   }
 
   /// Checks the form then adds the new item or updates the edited one and goes back to the list
@@ -95,31 +82,11 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
 
     final existingItem = _editingItem;
 
-    final originalDisplayedName = existingItem == null
-        ? null
-        : SampleLocalization.text(
-            id: existingItem.id,
-            field: 'name',
-            value: existingItem.name,
-          );
+    final originalDisplayedName = existingItem?.name;
 
-    final originalDisplayedUnit =
-        existingItem == null || existingItem.unit == null
-        ? null
-        : SampleLocalization.text(
-            id: existingItem.id,
-            field: 'unit',
-            value: existingItem.unit!,
-          );
+    final originalDisplayedUnit = existingItem?.unit;
 
-    final originalDisplayedNote =
-        existingItem == null || existingItem.note == null
-        ? null
-        : SampleLocalization.text(
-            id: existingItem.id,
-            field: 'note',
-            value: existingItem.note!,
-          );
+    final originalDisplayedNote = existingItem?.note;
 
     final nameToSave =
         existingItem != null && enteredName == originalDisplayedName
