@@ -11,6 +11,9 @@ class SettingsProvider extends ChangeNotifier {
   static const String _appearanceKey = 'appearance';
   static const String _notificationsKey = 'notifications';
 
+  static const List<String> _languages = ['en', 'tr'];
+  static const List<String> _appearances = ['light', 'dark', 'system'];
+
   String get language => appLanguage;
   String get appearance => appAppearance;
   bool get isDark => isDarkMode();
@@ -18,15 +21,41 @@ class SettingsProvider extends ChangeNotifier {
 
   /// Reads the saved settings
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    appLanguage = prefs.getString(_languageKey) ?? 'en';
-    appAppearance = prefs.getString(_appearanceKey) ?? 'light';
-    notificationsEnabled = prefs.getBool(_notificationsKey) ?? true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      appLanguage = _readChoice(prefs, _languageKey, _languages, 'en');
+      appAppearance = _readChoice(prefs, _appearanceKey, _appearances, 'light');
+      notificationsEnabled = _readBool(prefs, _notificationsKey, true);
+    } catch (_) {
+      // Storage could not be read: start with the defaults.
+      appLanguage = 'en';
+      appAppearance = 'light';
+      notificationsEnabled = true;
+    }
     notifyListeners();
+  }
+
+  /// Returns the saved text if it is one of [allowed], otherwise [fallback].
+  static String _readChoice(
+    SharedPreferences prefs,
+    String key,
+    List<String> allowed,
+    String fallback,
+  ) {
+    final value = prefs.get(key);
+    if (value is String && allowed.contains(value)) return value;
+    return fallback;
+  }
+
+  /// Returns the saved bool, or [fallback] if it is missing or not a bool.
+  static bool _readBool(SharedPreferences prefs, String key, bool fallback) {
+    final value = prefs.get(key);
+    return value is bool ? value : fallback;
   }
 
   /// 'en' or 'tr'
   Future<void> setLanguage(String value) async {
+    if (!_languages.contains(value)) return;
     appLanguage = value;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
@@ -35,6 +64,7 @@ class SettingsProvider extends ChangeNotifier {
 
   /// 'light', 'dark' or 'system'
   Future<void> setAppearance(String value) async {
+    if (!_appearances.contains(value)) return;
     appAppearance = value;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
