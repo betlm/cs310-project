@@ -9,7 +9,6 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import '../../utils/date_format.dart';
 import '../../theme/reminder_category_colors.dart';
 
@@ -62,11 +61,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     if (arguments is Reminder) {
       editingReminder = arguments;
 
-      nameController.text = SampleLocalization.text(
-        id: arguments.id,
-        field: 'title',
-        value: arguments.title,
-      );
+      nameController.text = arguments.title;
       noteController.text = arguments.note ?? '';
       selectedCategory = arguments.category;
       isDaily = arguments.repeat == RepeatType.daily;
@@ -173,13 +168,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
 
     final enteredTitle = nameController.text.trim();
 
-    final originalDisplayedTitle = editingReminder == null
-        ? null
-        : SampleLocalization.text(
-            id: editingReminder!.id,
-            field: 'title',
-            value: editingReminder!.title,
-          );
+    final originalDisplayedTitle = editingReminder?.title;
 
     final titleToSave =
         editingReminder != null && enteredTitle == originalDisplayedTitle

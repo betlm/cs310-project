@@ -17,7 +17,6 @@ import '../../widgets/square_icon_button.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../utils/date_format.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import '../../theme/health_record_colors.dart';
 
 class HealthHistoryScreen extends StatefulWidget {
@@ -114,11 +113,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
       context: context,
       title: AppStrings.get('deleteRecordTitle').replaceAll(
         '{name}',
-        SampleLocalization.text(
-          id: record.id,
-          field: 'title',
-          value: record.title,
-        ),
+        record.title,
       ),
       message: AppStrings.get('deleteRecordMessage'),
       confirmText: AppStrings.get('delete'),
@@ -376,11 +371,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 6),
                                         child: Text(
-                                          SampleLocalization.text(
-                                            id: record.id,
-                                            field: 'title',
-                                            value: record.title,
-                                          ),
+                                          record.title,
                                           style: AppTextStyles.bodyLarge
                                               .copyWith(
                                                 fontFamily: 'Manrope',
@@ -426,11 +417,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                     record.notes!.isNotEmpty) ...[
                                   const SizedBox(height: 7),
                                   Text(
-                                    SampleLocalization.text(
-                                      id: record.id,
-                                      field: 'notes',
-                                      value: record.notes!,
-                                    ),
+                                    record.notes!,
                                     style: AppTextStyles.bodyMedium.copyWith(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,

@@ -9,7 +9,6 @@ import '../../theme/app_spacing.dart';
 import '../../theme/species_colors.dart';
 import '../../utils/date_format.dart';
 import '../../utils/pet_format.dart';
-import '../../utils/sample_localization.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import 'package:provider/provider.dart';
@@ -88,11 +87,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
 
     _breedController.text = pet.breed == null
         ? ''
-        : SampleLocalization.text(
-            id: pet.id,
-            field: 'breed',
-            value: pet.breed!,
-          );
+        : pet.breed!;
 
     _selectedSex = pet.sex;
     // Show the pet's saved photo in the photo circle
@@ -182,11 +177,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
     final originalDisplayedBreed =
         existingPet == null || existingPet.breed == null
         ? null
-        : SampleLocalization.text(
-            id: existingPet.id,
-            field: 'breed',
-            value: existingPet.breed!,
-          );
+        : existingPet.breed!;
 
     final String? breedToSave;
 

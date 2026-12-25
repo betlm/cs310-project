@@ -1,7 +1,6 @@
 import '../models/pet.dart';
 import '../theme/species_colors.dart';
 import '../l10n/app_strings.dart';
-import 'sample_localization.dart';
 
 /// Returns the translated species name.
 String localizedSpeciesLabel(PetSpecies species) {
@@ -53,11 +52,7 @@ String petBreedAndAge(Pet pet) {
   if (pet.breed == null || pet.breed!.trim().isEmpty) {
     kind = localizedSpeciesLabel(pet.species);
   } else {
-    kind = SampleLocalization.text(
-      id: pet.id,
-      field: 'breed',
-      value: pet.breed!,
-    );
+    kind = pet.breed!;
   }
 
   final age = pet.ageInYears;

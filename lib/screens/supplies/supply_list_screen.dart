@@ -10,7 +10,6 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/pet_switcher_sheet.dart';
 import '../../widgets/square_icon_button.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import 'widgets/petlebi_card.dart';
 import 'package:provider/provider.dart';
 import '../../providers/pet_provider.dart';
@@ -59,7 +58,7 @@ class _SupplyListScreenState extends State<SupplyListScreen> {
       context: context,
       title: AppStrings.get('deleteItemTitle').replaceAll(
         '{name}',
-        SampleLocalization.text(id: item.id, field: 'name', value: item.name),
+        item.name,
       ),
       message: AppStrings.get('deleteItemMessage'),
       confirmText: AppStrings.get('delete'),
@@ -386,11 +385,7 @@ class _SupplyCard extends StatelessWidget {
   static String _amountText(SupplyItem item) {
     final originalUnit = item.unit?.trim() ?? '';
 
-    final unit = SampleLocalization.text(
-      id: item.id,
-      field: 'unit',
-      value: originalUnit,
-    );
+    final unit = originalUnit;
 
     final isTurkish = AppStrings.get('samplePack') == 'paket';
 
@@ -417,11 +412,7 @@ class _SupplyCard extends StatelessWidget {
     final originalNote = item.note?.trim() ?? '';
 
     if (originalNote.isNotEmpty) {
-      final localizedNote = SampleLocalization.text(
-        id: item.id,
-        field: 'note',
-        value: originalNote,
-      );
+      final localizedNote = originalNote;
 
       text = '$text · $localizedNote';
     }
@@ -470,11 +461,7 @@ class _SupplyCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    SampleLocalization.text(
-                      id: item.id,
-                      field: 'name',
-                      value: item.name,
-                    ),
+                    item.name,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Manrope',

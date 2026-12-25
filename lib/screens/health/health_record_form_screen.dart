@@ -15,7 +15,6 @@ import '../../widgets/app_form_field.dart';
 import '../../widgets/form_field_decoration.dart';
 import '../../widgets/primary_button.dart';
 import '../../l10n/app_strings.dart';
-import '../../utils/sample_localization.dart';
 import '../../theme/health_record_colors.dart';
 
 class HealthRecordFormScreen extends StatefulWidget {
@@ -62,19 +61,11 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
       _selectedType = record.type;
       _selectedDate = record.date;
 
-      _titleController.text = SampleLocalization.text(
-        id: record.id,
-        field: 'title',
-        value: record.title,
-      );
+      _titleController.text = record.title;
 
       _notesController.text = record.notes == null
           ? ''
-          : SampleLocalization.text(
-              id: record.id,
-              field: 'notes',
-              value: record.notes!,
-            );
+          : record.notes!;
 
       // Show the saved attachment in the photo box
       if (record.attachmentUrl != null) {
@@ -517,22 +508,9 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
     final enteredNotes = _notesController.text.trim();
     final existingRecord = widget.record;
 
-    final originalDisplayedTitle = existingRecord == null
-        ? null
-        : SampleLocalization.text(
-            id: existingRecord.id,
-            field: 'title',
-            value: existingRecord.title,
-          );
+    final originalDisplayedTitle = existingRecord?.title;
 
-    final originalDisplayedNotes =
-        existingRecord == null || existingRecord.notes == null
-        ? null
-        : SampleLocalization.text(
-            id: existingRecord.id,
-            field: 'notes',
-            value: existingRecord.notes!,
-          );
+    final originalDisplayedNotes = existingRecord?.notes;
 
     final titleToSave =
         existingRecord != null && enteredTitle == originalDisplayedTitle
