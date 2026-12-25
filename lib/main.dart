@@ -4,6 +4,7 @@ import 'routes/app_routes.dart';
 import 'theme/app_theme.dart';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'firebase_options.dart';
 
@@ -26,6 +27,13 @@ final GlobalKey<ScaffoldMessengerState> messengerKey =
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    // Offline cache: loaded data stays on the device, so the lists still
+  // show without a connection. Writes made offline are sent when the
+  // connection is back. Must be set before Firestore is used.
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: 100 * 1024 * 1024, // 100 MB
+  );
   // Saved theme and language (SharedPreferences)
   final settings = SettingsProvider();
   await settings.load();
