@@ -239,8 +239,13 @@ class _PetFormScreenState extends State<PetFormScreen> {
     // Weight history: a new or changed weight from this form is also
     // saved as a weight entry dated today, so the Weight screen, the
     // chart and the pet's current weight always agree.
+    // 'savedOffline' is not an error: the pet is saved on this phone
+    // and will be sent when the connection is back.
+    final savedOffline = error == 'savedOffline';
+    final saved = error == null || savedOffline;
+
     final savedPetId = existingPet?.id ?? petProvider.activePetId;
-    if (error == null &&
+    if (saved &&
         weight != null &&
         savedPetId != null &&
         weight != existingPet?.weightKg) {
@@ -260,7 +265,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
       _isSaving = false;
     });
 
-    if (error != null) {
+    if (!saved) {
       // Stay on the form so the user does not lose what they typed.
       _showMessage(AppStrings.get(error));
       return;
@@ -268,7 +273,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
 
     // The SnackBar stays visible on the previous screen after pop.
     _showMessage(
-      AppStrings.get('petSavedMessage').replaceAll('{name}', pet.name),
+      savedOffline
+          ? AppStrings.get('savedOffline')
+          : AppStrings.get('petSavedMessage').replaceAll('{name}', pet.name),
     );
     Navigator.pop(context, true);
   }
