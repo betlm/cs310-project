@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/pet.dart';
 import '../services/pet_service.dart';
+import '../utils/offline_write.dart';
+
 
 /// Shared pet state: the user's pet list and the active pet
 ///
@@ -11,9 +13,15 @@ import '../services/pet_service.dart';
 /// users/{uid}/pets through PetService, Screens read this provider;
 /// they never talk to Firestore directly
 class PetProvider extends ChangeNotifier {
-  PetProvider({PetService? service}) : _service = service ?? PetService();
+  PetProvider({
+    PetService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? PetService();
 
   final PetService _service;
+
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<Pet>>? _sub;
 
   String? _uid;
@@ -78,8 +86,9 @@ class PetProvider extends ChangeNotifier {
   }
 
   // ---------- Write ----------
-  // Each method returns null on success, or an AppStrings key on failure
-  // so the screen can show the right SnackBar
+  // Each method returns null on success, 'savedOffline' when the change is
+  // saved on this phone and will be sent later, or an AppStrings key on
+  // failure, so the screen can show the right SnackBar.
 
   /// Makes [pet] the active pet everywhere in the app
   void selectPet(Pet pet) {
@@ -87,32 +96,33 @@ class PetProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Adds a new pet and makes it the active pet
+  /// Adds a new pet and makes it the active pet.
+  /// The id is made on the phone, so this also works offline.
   Future<String?> addPet(Pet pet) async {
     final uid = _uid;
     if (uid == null) return 'petSaveError';
-    try {
-      final id = _service.newPetId(uid);
-      await _service.addPet(uid, id, pet);
+    final id = _service.newPetId(uid);
+    final result = await _write(
+      () => _service.addPet(uid, id, pet),
+      'petSaveError',
+      'add',
+    );
+    // Saved online or on the phone: the new pet becomes the active pet.
+    if (result == null || result == 'savedOffline') {
       _activePetId = id;
       notifyListeners();
-      return null;
-    } catch (e) {
-      debugPrint('PetProvider add error: $e');
-      return 'petSaveError';
     }
+    return result;
   }
 
   Future<String?> updatePet(Pet pet) async {
     final uid = _uid;
     if (uid == null) return 'petSaveError';
-    try {
-      await _service.updatePet(uid, pet);
-      return null;
-    } catch (e) {
-      debugPrint('PetProvider update error: $e');
-      return 'petSaveError';
-    }
+    return _write(
+      () => _service.updatePet(uid, pet),
+      'petSaveError',
+      'update',
+    );
   }
 
 
@@ -126,7 +136,10 @@ class PetProvider extends ChangeNotifier {
     if (index == -1 || _pets[index].weightKg == weightKg) return;
 
     try {
-      await _service.setWeight(uid, petId, weightKg);
+      await writeWithOfflineFallback(
+        () => _service.setWeight(uid, petId, weightKg),
+        timeout: writeTimeout,
+      );
     } catch (e) {
       // The weight entry itself is saved; only the pet's summary
       // value could not be updated, so no SnackBar here.
@@ -134,16 +147,34 @@ class PetProvider extends ChangeNotifier {
     }
   }
 
-  /// Deletes the pet and all its linked records (see PetService)
+    /// Deletes the pet and all its linked records (see PetService)
   Future<String?> deletePet(Pet pet) async {
     final uid = _uid;
     if (uid == null) return 'petDeleteError';
+    return _write(
+      () => _service.deletePet(uid, pet.id),
+      'petDeleteError',
+      'delete',
+    );
+  }
+
+  /// Runs one write. It does not wait forever when the phone is offline.
+  /// Returns null when the server confirmed it, 'savedOffline' when it is
+  /// saved on the phone and will be sent later, or [errorKey] on failure.
+  Future<String?> _write(
+    Future<Object?> Function() write,
+    String errorKey,
+    String name,
+  ) async {
     try {
-      await _service.deletePet(uid, pet.id);
-      return null;
+      final result = await writeWithOfflineFallback(
+        write,
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
-      debugPrint('PetProvider delete error: $e');
-      return 'petDeleteError';
+      debugPrint('PetProvider $name error: $e');
+      return errorKey;
     }
   }
 

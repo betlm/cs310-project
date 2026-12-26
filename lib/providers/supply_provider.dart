@@ -4,16 +4,22 @@ import 'package:flutter/foundation.dart';
 
 import '../models/supply_item.dart';
 import '../services/supply_service.dart';
+import '../utils/offline_write.dart';
 
 /// Shared supply state: all supply items of the signed in user
 ///
 /// Gets the uid from AuthProvider (see main.dart) and listens to
 /// users/{uid}/supplies through SupplyService
 class SupplyProvider extends ChangeNotifier {
-  SupplyProvider({SupplyService? service})
-      : _service = service ?? SupplyService();
+    SupplyProvider({
+    SupplyService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? SupplyService();
 
   final SupplyService _service;
+
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<SupplyItem>>? _sub;
 
   String? _uid;
@@ -70,7 +76,8 @@ class SupplyProvider extends ChangeNotifier {
   }
 
   // ---------- Write ----------
-  // null = success, otherwise an AppStrings key for the SnackBar
+  // null = success, 'savedOffline' = saved on this phone and sent later,
+  // otherwise an AppStrings key for the SnackBar
 
   Future<String?> addSupply(SupplyItem item) {
     return _run('supplySaveError', (uid) => _service.addSupply(uid, item));
@@ -104,8 +111,11 @@ class SupplyProvider extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return errorKey;
     try {
-      await action(uid);
-      return null;
+      final result = await writeWithOfflineFallback(
+        () => action(uid),
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
       debugPrint('SupplyProvider error: $e');
       return errorKey;
