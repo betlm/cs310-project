@@ -18,6 +18,7 @@ import 'providers/supply_provider.dart';
 import 'providers/weight_provider.dart';
 import 'providers/health_provider.dart';
 import 'providers/photo_provider.dart';
+import 'providers/sync_status_provider.dart';
 import 'services/notification_service.dart';
 
 /// Starts Firebase before the app is shown.
@@ -73,6 +74,11 @@ Future<void> main() async {
         ChangeNotifierProxyProvider<AuthProvider, PhotoProvider>(
           create: (_) => PhotoProvider(),
           update: (_, auth, photos) => photos!..setUser(auth.uid),
+        ),
+        // SyncStatusProvider tells if the app shows saved (offline) data
+        ChangeNotifierProxyProvider<AuthProvider, SyncStatusProvider>(
+          create: (_) => SyncStatusProvider(),
+          update: (_, auth, sync) => sync!..setUser(auth.uid),
         ),
 
       ],
