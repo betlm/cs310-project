@@ -92,7 +92,9 @@ class PetProvider extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return 'petSaveError';
     try {
-      _activePetId = await _service.addPet(uid, pet);
+      final id = _service.newPetId(uid);
+      await _service.addPet(uid, id, pet);
+      _activePetId = id;
       notifyListeners();
       return null;
     } catch (e) {

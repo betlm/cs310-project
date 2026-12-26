@@ -45,11 +45,12 @@ class FakePetService implements PetService {
   }
 
   @override
-  Future<String> addPet(String uid, Pet pet) async {
+  String newPetId(String uid) => 'fake-pet-${_nextId++}';
+
+  @override
+  Future<void> addPet(String uid, String id, Pet pet) async {
     if (failWrites) throw Exception('fake write error');
-    final id = 'fake-pet-${_nextId++}';
     seed(uid, [..._pets(uid), _copy(pet, id: id)]);
-    return id;
   }
 
   @override
