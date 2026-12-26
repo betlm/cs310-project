@@ -16,6 +16,18 @@ class FakePetService implements PetService {
   /// When true, every write throws (simulates a failed write).
   bool failWrites = false;
 
+  /// When true, writes change the data at once but never finish,
+  /// like Firestore while the phone is offline.
+  bool hangWrites = false;
+
+  /// How many times setWeight was called.
+  int setWeightCalls = 0;
+
+  /// Waits forever when [hangWrites] is on.
+  Future<void> _finish() async {
+    if (hangWrites) await Completer<void>().future;
+  }
+
   StreamController<List<Pet>> _controller(String uid) {
     return _controllers.putIfAbsent(
       uid,
@@ -51,6 +63,7 @@ class FakePetService implements PetService {
   Future<void> addPet(String uid, String id, Pet pet) async {
     if (failWrites) throw Exception('fake write error');
     seed(uid, [..._pets(uid), _copy(pet, id: id)]);
+    await _finish();
   }
 
   @override
@@ -60,15 +73,18 @@ class FakePetService implements PetService {
       for (final p in _pets(uid))
         if (p.id == pet.id) pet else p,
     ]);
+    await _finish();
   }
 
   @override
   Future<void> setWeight(String uid, String petId, double? weightKg) async {
+    setWeightCalls++;
     if (failWrites) throw Exception('fake write error');
     seed(uid, [
       for (final p in _pets(uid))
         if (p.id == petId) _copy(p, weightKg: weightKg, setWeight: true) else p,
     ]);
+    await _finish();
   }
 
   /// Deletes only the pet. Its reminders, weights and other records live
@@ -80,6 +96,7 @@ class FakePetService implements PetService {
       for (final p in _pets(uid))
         if (p.id != petId) p,
     ]);
+    await _finish();
   }
 
   static Pet _copy(

@@ -19,6 +19,15 @@ class FakeWeightService implements WeightService {
   /// When true, every write throws (simulates a failed write).
   bool failWrites = false;
 
+  /// When true, writes change the data at once but never finish,
+  /// like Firestore while the phone is offline.
+  bool hangWrites = false;
+
+  /// Waits forever when [hangWrites] is on.
+  Future<void> _finish() async {
+    if (hangWrites) await Completer<void>().future;
+  }
+
   StreamController<List<WeightEntry>> _controller(String uid) {
     return _controllers.putIfAbsent(
       uid,
@@ -59,6 +68,7 @@ class FakeWeightService implements WeightService {
       date: entry.date,
     );
     seed(uid, [..._entries(uid), saved]);
+    await _finish();
   }
 
   @override
@@ -68,6 +78,7 @@ class FakeWeightService implements WeightService {
       for (final w in _entries(uid))
         if (w.id == entry.id) entry else w,
     ]);
+    await _finish();
   }
 
   @override
@@ -77,5 +88,6 @@ class FakeWeightService implements WeightService {
       for (final w in _entries(uid))
         if (w.id != entryId) w,
     ]);
+    await _finish();
   }
 }
