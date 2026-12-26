@@ -16,6 +16,10 @@ class FakeReminderService implements ReminderService {
   /// When true, add / update / delete throw (simulates a failed write).
   bool failWrites = false;
 
+  /// When true, add / update / delete never finish (simulates being offline:
+  /// Firestore keeps the change on the phone and does not answer).
+  bool hangWrites = false;
+
   StreamController<List<Reminder>> _controller(String uid) {
     return _controllers.putIfAbsent(
       uid,
@@ -44,6 +48,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<String> addReminder(String uid, Reminder reminder) async {
     if (failWrites) throw Exception('fake write error');
+    if (hangWrites) await Completer<void>().future;
     final id = 'fake-${_nextId++}';
     final saved = Reminder(
       id: id,
@@ -65,6 +70,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<void> updateReminder(String uid, Reminder reminder) async {
     if (failWrites) throw Exception('fake write error');
+    if (hangWrites) await Completer<void>().future;
     seed(uid, [
       for (final r in _store[uid] ?? const <Reminder>[])
         if (r.id == reminder.id) reminder else r,
@@ -74,6 +80,7 @@ class FakeReminderService implements ReminderService {
   @override
   Future<void> deleteReminder(String uid, String reminderId) async {
     if (failWrites) throw Exception('fake write error');
+    if (hangWrites) await Completer<void>().future;
     seed(uid, [
       for (final r in _store[uid] ?? const <Reminder>[])
         if (r.id != reminderId) r,
