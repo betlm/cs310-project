@@ -18,7 +18,9 @@ import 'providers/supply_provider.dart';
 import 'providers/weight_provider.dart';
 import 'providers/health_provider.dart';
 import 'providers/photo_provider.dart';
+import 'providers/sync_status_provider.dart';
 import 'services/notification_service.dart';
+import 'widgets/offline_banner.dart';
 
 /// Starts Firebase before the app is shown.
 /// Gives the app one place to reach its SnackBars (see builder below).
@@ -74,6 +76,11 @@ Future<void> main() async {
           create: (_) => PhotoProvider(),
           update: (_, auth, photos) => photos!..setUser(auth.uid),
         ),
+        // SyncStatusProvider tells if the app shows saved (offline) data
+        ChangeNotifierProxyProvider<AuthProvider, SyncStatusProvider>(
+          create: (_) => SyncStatusProvider(),
+          update: (_, auth, sync) => sync!..setUser(auth.uid),
+        ),
 
       ],
       child: const PetPocketApp(),
@@ -105,7 +112,7 @@ class PetPocketApp extends StatelessWidget {
       builder: (context, child) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => messengerKey.currentState?.clearSnackBars(),
-        child: child,
+        child: OfflineScope(child: child ?? const SizedBox.shrink()),
       ),
     );
   }
