@@ -43,3 +43,41 @@ class OfflineBanner extends StatelessWidget {
     );
   }
 }
+/// Puts the offline banner under every screen of the app.
+/// It is used once, in MaterialApp.builder.
+class OfflineScope extends StatelessWidget {
+  const OfflineScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final offline = context.select<SyncStatusProvider, bool>(
+      (s) => s.isOffline,
+    );
+    final media = MediaQuery.of(context);
+
+    return Column(
+      children: [
+        Expanded(
+          // While the banner is visible, it sits at the very bottom, so the
+          // screens above it must not add the system bar space a second time.
+          child: MediaQuery(
+            data: offline
+                ? media.copyWith(
+                    padding: media.padding.copyWith(bottom: 0),
+                    viewPadding: media.viewPadding.copyWith(bottom: 0),
+                  )
+                : media,
+            child: child,
+          ),
+        ),
+        if (offline)
+          ColoredBox(
+            color: AppColors.peach,
+            child: const SafeArea(top: false, child: OfflineBanner()),
+          ),
+      ],
+    );
+  }
+}

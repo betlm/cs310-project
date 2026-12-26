@@ -20,6 +20,7 @@ import 'providers/health_provider.dart';
 import 'providers/photo_provider.dart';
 import 'providers/sync_status_provider.dart';
 import 'services/notification_service.dart';
+import 'widgets/offline_banner.dart';
 
 /// Starts Firebase before the app is shown.
 /// Gives the app one place to reach its SnackBars (see builder below).
@@ -111,7 +112,7 @@ class PetPocketApp extends StatelessWidget {
       builder: (context, child) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => messengerKey.currentState?.clearSnackBars(),
-        child: child,
+        child: OfflineScope(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

@@ -9,7 +9,6 @@ import '../settings/preferences_screen.dart';
 import 'home_screen.dart';
 import '../../l10n/app_strings.dart';
 import '../../services/notification_service.dart';
-import '../../widgets/offline_banner.dart';
 
 /// The main app layout after sign-in, with the bottom navigation bar.
 class MainShell extends StatefulWidget {
@@ -52,13 +51,7 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(child: tabs[_currentIndex]),
-          // Shown only while the app is offline
-          const OfflineBanner(),
-        ],
-      ),
+      body: tabs[_currentIndex],
       // Thin line above the bar, as in the Figma design.
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
