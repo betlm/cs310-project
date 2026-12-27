@@ -551,7 +551,9 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
     if (!mounted) return;
     setState(() => _isSaving = false);
 
-    if (errorKey != null) {
+    // 'savedOffline' is not an error: the record is saved on this phone.
+    final savedOffline = errorKey == 'savedOffline';
+    if (errorKey != null && !savedOffline) {
       // Stay on the form so the user does not lose what they typed
       _showMessage(AppStrings.get(errorKey));
       return;
@@ -562,7 +564,11 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context, true);
     messenger.showSnackBar(
-      SnackBar(content: Text(AppStrings.get('healthSaved'))),
+      SnackBar(
+        content: Text(
+          AppStrings.get(savedOffline ? 'savedOffline' : 'healthSaved'),
+        ),
+      ),
     );
   }
   @override

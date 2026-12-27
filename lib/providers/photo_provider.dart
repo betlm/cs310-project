@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/pet_photo.dart';
 import '../services/photo_service.dart';
+import '../utils/offline_write.dart';
 
 /// Shared photo state: all pet photos of the signed-in user.
 ///
@@ -11,10 +12,15 @@ import '../services/photo_service.dart';
 /// users/{uid}/photos through PhotoService. Screens read this provider;
 /// they never talk to Firestore directly.
 class PhotoProvider extends ChangeNotifier {
-  PhotoProvider({PhotoService? service})
-    : _service = service ?? PhotoService();
+  PhotoProvider({
+    PhotoService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? PhotoService();
 
   final PhotoService _service;
+
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<PetPhoto>>? _sub;
 
   String? _uid;
@@ -107,8 +113,11 @@ class PhotoProvider extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return errorKey;
     try {
-      await action(uid);
-      return null;
+      final result = await writeWithOfflineFallback(
+        () => action(uid),
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
       debugPrint('PhotoProvider error: $e');
       return errorKey;

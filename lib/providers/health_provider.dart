@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/health_record.dart';
 import '../services/health_service.dart';
+import '../utils/offline_write.dart';
 
 /// Shared health state: all health records of the signed-in user.
 ///
@@ -11,10 +12,15 @@ import '../services/health_service.dart';
 /// users/{uid}/healthRecords through HealthService. Screens read this
 /// provider; they never talk to Firestore directly.
 class HealthProvider extends ChangeNotifier {
-  HealthProvider({HealthService? service})
-    : _service = service ?? HealthService();
+  HealthProvider({
+    HealthService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? HealthService();
 
   final HealthService _service;
+
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<HealthRecord>>? _sub;
 
   String? _uid;
@@ -104,8 +110,11 @@ class HealthProvider extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return errorKey;
     try {
-      await action(uid);
-      return null;
+      final result = await writeWithOfflineFallback(
+        () => action(uid),
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
       debugPrint('HealthProvider error: $e');
       return errorKey;
