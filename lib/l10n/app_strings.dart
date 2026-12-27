@@ -496,44 +496,6 @@ class AppStrings {
       'adopt': 'Adopt',
       'donate': 'Donate',
       'kurtaranEvError': 'Could not open Kurtaran Ev.',
-
-      // Sample pet breeds
-      'sampleBreedTabby': 'Tabby',
-      'sampleBreedGoldenRetriever': 'Golden retriever',
-      'sampleBreedBudgerigar': 'Budgerigar',
-
-      // Sample reminder titles
-      'sampleCombinationVaccine': 'Combination vaccine',
-      'sampleInternalParasiteMedicine': 'Internal parasite medicine',
-      'sampleEveningMeal': 'Evening meal',
-      'sampleMorningMedication': 'Morning medication',
-      'sampleVetCheckUp': 'Vet check-up',
-      'sampleMorningWalk': 'Morning walk',
-      'sampleRefillSeeds': 'Refill seeds',
-
-      // Sample health record titles
-      'sampleRoutineCheckUp': 'Routine check-up',
-      'sampleEyeDrops': 'Eye drops',
-      'sampleExternalParasiteTreatment': 'External parasite treatment',
-      'sampleAnnualVetVisit': 'Annual vet visit',
-
-      // Sample health record notes
-      'sampleGeneralExaminationNote':
-          'General examination completed. Everything is normal.',
-      'sampleAnnualBoosterNote': 'Annual booster dose administered.',
-      'sampleSevenDayMedicationNote': 'Seven-day medication course completed.',
-      'sampleMonthlyDropsNote': 'Monthly drops administered.',
-
-      // Sample supply names
-      'sampleDryFood': 'Dry food',
-      'sampleCatLitter': 'Cat litter',
-      'sampleGroomingBrush': 'Grooming brush',
-      'sampleTreats': 'Treats',
-      'sampleDogTreats': 'Dog treats',
-
-      // Sample supply notes and units
-      'sampleGrainFree': 'Grain-free',
-      'samplePack': 'pack',
     },
 
     'tr': {
@@ -1029,43 +991,7 @@ class AppStrings {
       'donate': 'Bağış yap',
       'kurtaranEvError': 'Kurtaran Ev açılamadı.',
 
-      // Örnek hayvan cinsleri
-      'sampleBreedTabby': 'Tekir',
-      'sampleBreedGoldenRetriever': 'Golden retriever',
-      'sampleBreedBudgerigar': 'Muhabbet kuşu',
-
-      // Örnek hatırlatıcı başlıkları
-      'sampleCombinationVaccine': 'Karma aşı',
-      'sampleInternalParasiteMedicine': 'İç parazit ilacı',
-      'sampleEveningMeal': 'Akşam yemeği',
-      'sampleMorningMedication': 'Sabah ilacı',
-      'sampleVetCheckUp': 'Veteriner kontrolü',
-      'sampleMorningWalk': 'Sabah yürüyüşü',
-      'sampleRefillSeeds': 'Yemleri yenile',
-
-      // Örnek sağlık kaydı başlıkları
-      'sampleRoutineCheckUp': 'Rutin kontrol',
-      'sampleEyeDrops': 'Göz damlası',
-      'sampleExternalParasiteTreatment': 'Dış parazit tedavisi',
-      'sampleAnnualVetVisit': 'Yıllık veteriner ziyareti',
-
-      // Örnek sağlık kaydı notları
-      'sampleGeneralExaminationNote':
-          'Genel muayene tamamlandı. Her şey normal.',
-      'sampleAnnualBoosterNote': 'Yıllık hatırlatma dozu uygulandı.',
-      'sampleSevenDayMedicationNote': 'Yedi günlük ilaç tedavisi tamamlandı.',
-      'sampleMonthlyDropsNote': 'Aylık damla uygulandı.',
-
-      // Örnek malzeme adları
-      'sampleDryFood': 'Kuru mama',
-      'sampleCatLitter': 'Kedi kumu',
-      'sampleGroomingBrush': 'Tüy bakım fırçası',
-      'sampleTreats': 'Ödül maması',
-      'sampleDogTreats': 'Köpek ödül maması',
-
-      // Örnek malzeme notları ve birimleri
-      'sampleGrainFree': 'Tahılsız',
-      'samplePack': 'paket',
+      
     },
   };
 
