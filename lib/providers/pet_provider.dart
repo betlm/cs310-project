@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/pet.dart';
 import '../services/pet_service.dart';
+import '../services/last_selection_service.dart';
 import '../utils/offline_write.dart';
 
 
@@ -15,10 +16,18 @@ import '../utils/offline_write.dart';
 class PetProvider extends ChangeNotifier {
   PetProvider({
     PetService? service,
+    LastSelectionService? lastSelection,
     this.writeTimeout = defaultWriteTimeout,
-  }) : _service = service ?? PetService();
+  }) : _service = service ?? PetService(),
+       _lastSelection = lastSelection ?? LastSelectionService();
 
   final PetService _service;
+
+  /// Saves the active pet on the phone, per user
+  final LastSelectionService _lastSelection;
+
+  /// True after dispose, so a late restore does not notify
+  bool _disposed = false;
 
   /// How long a write waits before it is reported as saved offline.
   final Duration writeTimeout;
@@ -56,6 +65,7 @@ class PetProvider extends ChangeNotifier {
   /// Starts listening to the new user's pets, or clears them on sign out
   void setUser(String? uid) {
     if (uid == _uid) return;
+    final previousUid = _uid;
     _uid = uid;
 
     _sub?.cancel();
@@ -64,11 +74,14 @@ class PetProvider extends ChangeNotifier {
     _error = null;
 
     if (uid == null) {
+      // Signed out: forget this user's active pet on the phone
+      if (previousUid != null) _lastSelection.clearActivePetId(previousUid);
       _isLoading = false;
       return;
     }
 
     _isLoading = true;
+    _restoreActivePet(uid);
     _sub = _service.watchPets(uid).listen(
       (pets) {
         _pets = pets;
@@ -85,6 +98,24 @@ class PetProvider extends ChangeNotifier {
     );
   }
 
+    /// Brings back the pet this user selected last time.
+  /// If that pet no longer exists, activePet falls back to the first pet.
+  Future<void> _restoreActivePet(String uid) async {
+    final savedId = await _lastSelection.loadActivePetId(uid);
+    // Skip if the user changed or already picked a pet in the meantime.
+    if (_disposed || savedId == null || _uid != uid || _activePetId != null) {
+      return;
+    }
+    _activePetId = savedId;
+    notifyListeners();
+  }
+
+  /// Saves the active pet of the signed-in user.
+  void _saveActivePet(String petId) {
+    final uid = _uid;
+    if (uid != null) _lastSelection.saveActivePetId(uid, petId);
+  }
+
   // ---------- Write ----------
   // Each method returns null on success, 'savedOffline' when the change is
   // saved on this phone and will be sent later, or an AppStrings key on
@@ -94,6 +125,7 @@ class PetProvider extends ChangeNotifier {
   void selectPet(Pet pet) {
     _activePetId = pet.id;
     notifyListeners();
+    _saveActivePet(pet.id);
   }
 
   /// Adds a new pet and makes it the active pet.
@@ -111,6 +143,7 @@ class PetProvider extends ChangeNotifier {
     if (result == null || result == 'savedOffline') {
       _activePetId = id;
       notifyListeners();
+      _saveActivePet(id);
     }
     return result;
   }
@@ -180,6 +213,7 @@ class PetProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _sub?.cancel();
     super.dispose();
   }
