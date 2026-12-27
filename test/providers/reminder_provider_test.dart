@@ -140,4 +140,42 @@ void main() {
     expect(provider.upcomingCountFor('p1'), 2);
     expect(provider.nextReminderFor('p1')!.id, 'soon');
   });
+ 
+  group('when the phone is offline', () {
+    late ReminderProvider offlineProvider;
+
+    setUp(() {
+      service.hangWrites = true;
+      // Short timeout so the tests do not wait 3 seconds.
+      offlineProvider = ReminderProvider(
+        service: service,
+        writeTimeout: const Duration(milliseconds: 20),
+      );
+      offlineProvider.setUser('userA');
+    });
+
+    tearDown(() => offlineProvider.dispose());
+
+    test('addReminder does not wait forever and reports savedOffline', () async {
+      final result = await offlineProvider.addReminder(makeReminder());
+
+      expect(result, 'savedOffline');
+    });
+
+    test('updateReminder reports savedOffline', () async {
+      final result = await offlineProvider.updateReminder(
+        makeReminder(id: 'r1', title: 'Changed'),
+      );
+
+      expect(result, 'savedOffline');
+    });
+
+    test('deleteReminder reports savedOffline', () async {
+      final result = await offlineProvider.deleteReminder(
+        makeReminder(id: 'r1'),
+      );
+
+      expect(result, 'savedOffline');
+    });
+  });
 }

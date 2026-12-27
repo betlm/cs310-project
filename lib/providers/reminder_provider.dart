@@ -6,6 +6,7 @@ import '../data/app_state.dart' as app_state;
 import '../models/reminder.dart';
 import '../services/reminder_service.dart';
 import '../services/notification_service.dart';
+import '../utils/offline_write.dart';
 
 /// Shared reminder state: all reminders of the signed-in user.
 ///
@@ -13,10 +14,14 @@ import '../services/notification_service.dart';
 /// users/{uid}/reminders through ReminderService. Screens read this
 /// provider; they never talk to Firestore directly.
 class ReminderProvider extends ChangeNotifier {
-  ReminderProvider({ReminderService? service})
-    : _service = service ?? ReminderService();
+    ReminderProvider({
+    ReminderService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? ReminderService();
 
   final ReminderService _service;
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<Reminder>>? _sub;
 
   String? _uid;
@@ -92,42 +97,55 @@ class ReminderProvider extends ChangeNotifier {
   }
 
   // ---------- Write ----------
-  // Each method returns null on success, or an AppStrings key on failure
-  // so the screen can show the right SnackBar.
+  // Each method returns null on success, 'savedOffline' when the change was
+  // saved on this phone and will be sent later, or an AppStrings key on
+  // failure, so the screen can show the right SnackBar.
 
-  Future<String?> addReminder(Reminder reminder) async {
+  Future<String?> addReminder(Reminder reminder) {
     final uid = _uid;
-    if (uid == null) return 'reminderSaveError';
-    try {
-      await _service.addReminder(uid, reminder);
-      return null;
-    } catch (e) {
-      debugPrint('ReminderProvider add error: $e');
-      return 'reminderSaveError';
-    }
+    if (uid == null) return Future.value('reminderSaveError');
+    return _write(
+      () => _service.addReminder(uid, reminder),
+      'reminderSaveError',
+      'add',
+    );
   }
 
-  Future<String?> updateReminder(Reminder reminder) async {
+  Future<String?> updateReminder(Reminder reminder) {
     final uid = _uid;
-    if (uid == null) return 'reminderSaveError';
-    try {
-      await _service.updateReminder(uid, reminder);
-      return null;
-    } catch (e) {
-      debugPrint('ReminderProvider update error: $e');
-      return 'reminderSaveError';
-    }
+    if (uid == null) return Future.value('reminderSaveError');
+    return _write(
+      () => _service.updateReminder(uid, reminder),
+      'reminderSaveError',
+      'update',
+    );
   }
 
-  Future<String?> deleteReminder(Reminder reminder) async {
+  Future<String?> deleteReminder(Reminder reminder) {
     final uid = _uid;
-    if (uid == null) return 'reminderDeleteError';
+    if (uid == null) return Future.value('reminderDeleteError');
+    return _write(
+      () => _service.deleteReminder(uid, reminder.id),
+      'reminderDeleteError',
+      'delete',
+    );
+  }
+
+  /// Runs one write. It does not wait forever when the phone is offline.
+  Future<String?> _write(
+    Future<Object?> Function() write,
+    String errorKey,
+    String name,
+  ) async {
     try {
-      await _service.deleteReminder(uid, reminder.id);
-      return null;
+      final result = await writeWithOfflineFallback(
+        write,
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
-      debugPrint('ReminderProvider delete error: $e');
-      return 'reminderDeleteError';
+      debugPrint('ReminderProvider $name error: $e');
+      return errorKey;
     }
   }
 

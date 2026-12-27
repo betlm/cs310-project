@@ -208,7 +208,11 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
     if (!mounted) return;
     setState(() => isSaving = false);
 
-    if (errorKey != null) {
+    // 'savedOffline' is not an error: the reminder is saved on this phone
+    // and will be sent when the connection is back.
+    final savedOffline = errorKey == 'savedOffline';
+
+    if (errorKey != null && !savedOffline) {
       // Stay on the form so the user does not lose what they typed
       ScaffoldMessenger.of(
         context,
@@ -216,10 +220,14 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(AppStrings.get('reminderSaved'))));
-    Navigator.pop(context, true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.get(savedOffline ? 'savedOffline' : 'reminderSaved'),
+        ),
+      ),
+    );
+   Navigator.pop(context, true);
   }
   @override
   Widget build(BuildContext context) {
