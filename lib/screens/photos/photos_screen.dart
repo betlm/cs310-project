@@ -286,7 +286,8 @@ class _PhotosScreenState extends State<PhotosScreen> {
       _isSelectionMode = false;
     });
 
-    if (errorKey != null) {
+    // 'savedOffline' counts as success: the delete is saved on this phone.
+    if (errorKey != null && errorKey != 'savedOffline') {
       _showMessage(errorKey);
       return;
     }
