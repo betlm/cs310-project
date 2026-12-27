@@ -4,9 +4,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../services/auth_service.dart';
+import '../services/reminder_draft_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthService? service}) : _service = service ?? AuthService() {
+  AuthProvider({AuthService? service, ReminderDraftService? draftService})
+    : _service = service ?? AuthService(),
+      _drafts = draftService ?? ReminderDraftService() {
     _user = _service.currentUser;
     _sub = _service.authStateChanges.listen((u) {
       _user = u;
@@ -16,6 +19,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   final AuthService _service;
+  final ReminderDraftService _drafts;
   StreamSubscription<User?>? _sub;
 
   User? _user;
@@ -47,7 +51,12 @@ class AuthProvider extends ChangeNotifier {
   Future<String?> changePassword(String currentPassword, String newPassword) =>
       _guard(() => _service.changePassword(currentPassword, newPassword));
 
-  Future<void> signOut() => _service.signOut();
+  Future<void> signOut() async {
+    // The unfinished reminder form of this user is removed on logout
+    final uid = _user?.uid;
+    if (uid != null) await _drafts.clear(uid);
+    await _service.signOut();
+  }
 
   Future<String?> _guard(Future<void> Function() action) async {
     _isLoading = true;

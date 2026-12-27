@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/reminder_draft_service.dart';
 import '../../providers/pet_provider.dart';
 import '../../providers/reminder_provider.dart';
 import '../../models/reminder.dart';
@@ -36,6 +38,11 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
   /// True while the reminder is being saved (disables the button)
   bool isSaving = false;
 
+  // Unfinished form (draft) saved on the phone, see ReminderDraftService
+  final ReminderDraftService draftService = ReminderDraftService();
+  String? draftUid;
+  bool draftReady = false;
+
   TextStyle get formTextStyle =>
       AppTextStyles.bodyMedium.copyWith(color: AppColors.darkGreen);
 
@@ -70,7 +77,69 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       selectedTime = TimeOfDay(hour: arguments.hour, minute: arguments.minute);
 
       sendNotification = arguments.sendNotification;
+    } else {
+      // New reminder: bring back the unfinished form of this user
+      draftUid = context.read<AuthProvider>().uid;
+      restoreDraft();
     }
+  }
+
+  Future<void> restoreDraft() async {
+    final uid = draftUid;
+    if (uid == null) return;
+
+    final draft = await draftService.load(uid);
+    if (!mounted) return;
+
+    final untouched =
+        nameController.text.isEmpty && noteController.text.isEmpty;
+
+    if (draft != null && untouched) {
+      setState(() {
+        nameController.text = draft.title;
+        noteController.text = draft.note;
+        selectedCategory = draft.category;
+        isDaily = draft.isDaily;
+        selectedDate = draft.date;
+        selectedTime = draft.hour == null
+            ? null
+            : TimeOfDay(hour: draft.hour!, minute: draft.minute ?? 0);
+        sendNotification = draft.sendNotification;
+      });
+    }
+
+    // Start saving only after the old draft is loaded,
+    // so an empty form never wipes it
+    draftReady = true;
+    nameController.addListener(saveDraft);
+    noteController.addListener(saveDraft);
+  }
+
+  /// Saves the form as a draft. Does nothing when editing a reminder.
+  void saveDraft() {
+    final uid = draftUid;
+    if (uid == null || !draftReady || editingReminder != null) return;
+
+    draftService.save(
+      uid,
+      ReminderDraft(
+        title: nameController.text,
+        note: noteController.text,
+        category: selectedCategory,
+        isDaily: isDaily,
+        date: selectedDate,
+        hour: selectedTime?.hour,
+        minute: selectedTime?.minute,
+        sendNotification: sendNotification,
+      ),
+    );
+  }
+
+  /// Removes the draft after the reminder is saved.
+  Future<void> clearDraft() async {
+    final uid = draftUid;
+    draftReady = false;
+    if (uid != null) await draftService.clear(uid);
   }
 
   @override
@@ -219,7 +288,9 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
       ).showSnackBar(SnackBar(content: Text(AppStrings.get(errorKey))));
       return;
     }
-
+    if (editingReminder == null) await clearDraft();
+    if (!mounted) return;
+    
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -316,6 +387,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                   setState(() {
                     selectedCategory = value;
                   });
+                  saveDraft();
                 }
               },
             ),
@@ -339,6 +411,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       setState(() {
                         isDaily = false;
                       });
+                      saveDraft();
                     },
                   ),
                   repeatOption(
@@ -348,6 +421,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                       setState(() {
                         isDaily = true;
                       });
+                      saveDraft();
                     },
                   ),
                 ],
@@ -380,6 +454,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                     setState(() {
                       selectedDate = pickedDate;
                     });
+                    saveDraft();
                   }
                 },
               ),
@@ -408,6 +483,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                   setState(() {
                     selectedTime = pickedTime;
                   });
+                  saveDraft();
                 }
               },
             ),
@@ -461,6 +537,7 @@ class _ReminderFormScreenState extends State<ReminderFormScreen> {
                 setState(() {
                   sendNotification = value;
                 });
+                saveDraft();
               },
             ),
 
