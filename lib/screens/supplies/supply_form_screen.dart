@@ -145,8 +145,9 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
       SnackBar(content: Text(AppStrings.get(error ?? 'supplySaved'))),
     );
 
-    // On error stay on the form so the user does not lose what they typed
-    if (error == null) {
+    // On error stay on the form so the user does not lose what they typed.
+    // 'savedOffline' is not an error: the item is saved on this phone.
+    if (error == null || error == 'savedOffline') {
       Navigator.pop(context, true);
     }
   }

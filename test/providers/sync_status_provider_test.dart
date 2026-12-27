@@ -20,11 +20,19 @@ void main() {
   tearDown(() => provider.dispose());
 
   test('saved data for a moment is not "offline" yet', () async {
-    provider.setUser('userA');
+    // Own provider with a long delay, so a slow or busy machine
+    // cannot let the delay pass before the check.
+    final slowProvider = SyncStatusProvider(
+      service: service,
+      offlineDelay: const Duration(seconds: 10),
+    );
+    addTearDown(slowProvider.dispose);
+
+    slowProvider.setUser('userA');
     service.emit('userA', isFromCache: true);
     await pumpEventQueue();
 
-    expect(provider.isOffline, isFalse);
+    expect(slowProvider.isOffline, isFalse);
   });
 
   test('saved data for longer than the delay means offline', () async {

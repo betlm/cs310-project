@@ -4,16 +4,22 @@ import 'package:flutter/foundation.dart';
 
 import '../models/weight_entry.dart';
 import '../services/weight_service.dart';
+import '../utils/offline_write.dart';
 
 /// Shared weight state: all weight entries of the signed in user
 ///
 /// Gets the uid from AuthProvider (see main.dart) and listens to
 /// users/{uid}/weights through WeightService
 class WeightProvider extends ChangeNotifier {
-  WeightProvider({WeightService? service})
-      : _service = service ?? WeightService();
+  WeightProvider({
+    WeightService? service,
+    this.writeTimeout = defaultWriteTimeout,
+  }) : _service = service ?? WeightService();
 
   final WeightService _service;
+
+  /// How long a write waits before it is reported as saved offline.
+  final Duration writeTimeout;
   StreamSubscription<List<WeightEntry>>? _sub;
 
   String? _uid;
@@ -97,8 +103,11 @@ class WeightProvider extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return errorKey;
     try {
-      await action(uid);
-      return null;
+      final result = await writeWithOfflineFallback(
+        () => action(uid),
+        timeout: writeTimeout,
+      );
+      return result == WriteResult.savedOffline ? 'savedOffline' : null;
     } catch (e) {
       debugPrint('WeightProvider error: $e');
       return errorKey;

@@ -107,16 +107,20 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
         ? await weightProvider.addWeight(savedEntry)
         : await weightProvider.updateWeight(savedEntry);
 
+    // 'savedOffline' is not an error: the entry is saved on this phone.
+    final savedOffline = error == 'savedOffline';
+    final saved = error == null || savedOffline;
+
     // Keep the pet's current weight equal to its newest entry.
     // (An old date may have been added, so we look for the newest one.)
-    if (error == null) {
+    if (saved) {
       final latest = weightProvider.latestFor(widget.petId);
       await petProvider.syncWeight(widget.petId, latest?.weightKg);
     }
 
     if (!mounted) return;
 
-    if (error != null) {
+    if (!saved) {
       // Stay open so the typed weight is not lost.
       setState(() {
         _isSaving = false;
@@ -127,7 +131,11 @@ class _WeightEntryFormSheetState extends State<WeightEntryFormSheet> {
 
     Navigator.pop(context, true);
     messenger.showSnackBar(
-      SnackBar(content: Text(AppStrings.get('weightSaved'))),
+      SnackBar(
+        content: Text(
+          AppStrings.get(savedOffline ? 'savedOffline' : 'weightSaved'),
+        ),
+      ),
     );
   }
 

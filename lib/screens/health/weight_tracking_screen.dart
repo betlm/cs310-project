@@ -71,7 +71,8 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     final error = await weightProvider.deleteWeight(entry);
     // The newest entry may have been deleted: use the one before it.
     // No entries left -> the pet has no current weight (null).
-    if (error == null) {
+    // 'savedOffline' also counts: the delete is saved on this phone.
+    if (error == null || error == 'savedOffline') {
       final latest = weightProvider.latestFor(entry.petId);
       await petProvider.syncWeight(entry.petId, latest?.weightKg);
     }

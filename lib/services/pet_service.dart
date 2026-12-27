@@ -40,14 +40,17 @@ class PetService {
         );
   }
 
-  /// Creates a new pet and returns its Firestore id
+  /// Makes a new pet id on the phone, without the network,
+  /// so a pet added offline gets its id right away.
+  String newPetId(String uid) => _pets(uid).doc().id;
+
+   /// Creates a new pet with the id from [newPetId].
   /// createdAt is set by the server and is used for ordering
-  Future<String> addPet(String uid, Pet pet) async {
-    final doc = await _pets(uid).add({
+  Future<void> addPet(String uid, String id, Pet pet) {
+    return _pets(uid).doc(id).set({
       ...pet.toMap(),
       'createdAt': FieldValue.serverTimestamp(),
     });
-    return doc.id;
   }
 
   /// Saves the changes to an existing pet (createdAt stays the same)
