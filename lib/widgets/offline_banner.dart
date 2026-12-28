@@ -73,7 +73,7 @@ class OfflineScope extends StatelessWidget {
           ),
         ),
         if (offline)
-          ColoredBox(
+          Material(
             color: AppColors.peach,
             child: const SafeArea(top: false, child: OfflineBanner()),
           ),
