@@ -9,6 +9,7 @@ import '../settings/preferences_screen.dart';
 import 'home_screen.dart';
 import '../../l10n/app_strings.dart';
 import '../../services/notification_service.dart';
+import '../../services/last_selection_service.dart';
 
 /// The main app layout after sign-in, with the bottom navigation bar.
 class MainShell extends StatefulWidget {
@@ -21,7 +22,12 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   // 0 = Home, 1 = Health, 2 = Pets, 3 = Profile
   int _currentIndex = 0;
+  static const int _tabCount = 4;
 
+  final LastSelectionService _lastSelection = LastSelectionService();
+
+  /// True once the user taps a tab, so a late restore does not undo it
+  bool _tabTapped = false;
 
   @override
   void initState() {
@@ -29,12 +35,24 @@ class _MainShellState extends State<MainShell> {
     // Ask for notification permission once the user is signed in
     // The system shows the dialog only the first time
     NotificationService.instance.requestPermission();
+    _restoreTab();
   }
 
-  void _selectTab(int index) {
+  /// Opens the tab the user was on last time
+  Future<void> _restoreTab() async {
+    final index = await _lastSelection.loadTab(_tabCount);
+    if (!mounted || _tabTapped || index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
     });
+  }
+
+  void _selectTab(int index) {
+    _tabTapped = true;
+    setState(() {
+      _currentIndex = index;
+    });
+    _lastSelection.saveTab(index);
   }
 
   @override

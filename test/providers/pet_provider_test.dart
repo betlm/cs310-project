@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cs310_project/models/pet.dart';
 import 'package:cs310_project/providers/pet_provider.dart';
 
@@ -9,6 +9,8 @@ const casper = Pet(id: 'p1', name: 'Casper', species: PetSpecies.cat);
 const mavis = Pet(id: 'p2', name: 'Maviş', species: PetSpecies.bird);
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late FakePetService service;
   late PetProvider provider;
 
@@ -16,6 +18,8 @@ void main() {
   const shortTimeout = Duration(milliseconds: 20);
 
   setUp(() {
+    // Fresh phone storage for every test
+    SharedPreferences.setMockInitialValues({});
     service = FakePetService();
     provider = PetProvider(service: service, writeTimeout: shortTimeout);
   });
@@ -184,5 +188,65 @@ void main() {
     await pumpEventQueue();
 
     expect(provider.pets.single.weightKg, isNull);
+  });
+
+
+  group('remembering the active pet', () {
+    test('the saved active pet comes back after a restart', () async {
+      SharedPreferences.setMockInitialValues({'activePetId_userA': 'p2'});
+      service.seed('userA', [casper, mavis]);
+
+      provider.setUser('userA');
+      await pumpEventQueue();
+
+      expect(provider.activePet?.name, 'Maviş');
+    });
+
+    test('selecting a pet saves it for this user', () async {
+      service.seed('userA', [casper, mavis]);
+      provider.setUser('userA');
+      await pumpEventQueue();
+
+      provider.selectPet(mavis);
+      await pumpEventQueue();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('activePetId_userA'), 'p2');
+    });
+
+    test('another user does not get the saved pet of the previous user',
+        () async {
+      SharedPreferences.setMockInitialValues({'activePetId_userA': 'p2'});
+      service.seed('userB', [casper, mavis]);
+
+      provider.setUser('userB');
+      await pumpEventQueue();
+
+      expect(provider.activePet?.name, 'Casper');
+    });
+
+    test('a saved pet that was deleted falls back to the first pet', () async {
+      SharedPreferences.setMockInitialValues({'activePetId_userA': 'gone'});
+      service.seed('userA', [casper, mavis]);
+
+      provider.setUser('userA');
+      await pumpEventQueue();
+
+      expect(provider.activePet?.name, 'Casper');
+    });
+
+    test('signing out removes the saved active pet', () async {
+      service.seed('userA', [casper, mavis]);
+      provider.setUser('userA');
+      await pumpEventQueue();
+      provider.selectPet(mavis);
+      await pumpEventQueue();
+
+      provider.setUser(null);
+      await pumpEventQueue();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('activePetId_userA'), isNull);
+    });
   });
 }

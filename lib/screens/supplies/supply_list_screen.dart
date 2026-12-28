@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../../data/app_state.dart';
 import '../../models/supply_item.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -383,11 +383,10 @@ class _SupplyCard extends StatelessWidget {
 
   /// "2 kg · Grain-free", "2 packs", "1 item"
   static String _amountText(SupplyItem item) {
-    final originalUnit = item.unit?.trim() ?? '';
+    final unit = item.unit?.trim() ?? '';
 
-    final unit = originalUnit;
-
-    final isTurkish = AppStrings.get('samplePack') == 'paket';
+    // Turkish units have no plural form ("2 paket", not "2 pakets").
+    final isTurkish = appLanguage == 'tr';
 
     String unitText;
 
