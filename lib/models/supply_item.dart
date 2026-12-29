@@ -18,25 +18,7 @@ class SupplyItem {
     this.bought = false,
   });
 
-  SupplyItem copyWith({
-    String? name,
-    int? quantity,
-    String? unit,
-    String? note,
-    bool? bought,
-  }) {
-    return SupplyItem(
-      id: id,
-      petId: petId,
-      name: name ?? this.name,
-      quantity: quantity ?? this.quantity,
-      unit: unit ?? this.unit,
-      note: note ?? this.note,
-      bought: bought ?? this.bought,
-    );
-  }
-
-
+  
   // ---------- Firestore ----------
   /// The id is not stored inside the map: it is the document id
   Map<String, dynamic> toMap() {

@@ -68,7 +68,6 @@ class WeightProvider extends ChangeNotifier {
         notifyListeners();
       },
       onError: (Object e) {
-        debugPrint('WeightProvider load error: $e');
         _isLoading = false;
         _error = 'weightsLoadError';
         notifyListeners();
@@ -108,8 +107,7 @@ class WeightProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('WeightProvider error: $e');
+    } catch (_) {
       return errorKey;
     }
   }

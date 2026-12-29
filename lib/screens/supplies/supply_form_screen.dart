@@ -82,32 +82,13 @@ class _SupplyFormScreenState extends State<SupplyFormScreen> {
 
     final existingItem = _editingItem;
 
-    final originalDisplayedName = existingItem?.name;
+    // Empty unit and note are saved as null
+    final nameToSave = enteredName;
+    final unitToSave = enteredUnit.isEmpty ? null : enteredUnit;
+    final noteToSave = enteredNote.isEmpty ? null : enteredNote;
 
-    final originalDisplayedUnit = existingItem?.unit;
+    final pet = context.read<PetProvider>().activePet;
 
-    final originalDisplayedNote = existingItem?.note;
-
-    final nameToSave =
-        existingItem != null && enteredName == originalDisplayedName
-        ? existingItem.name
-        : enteredName;
-
-    final unitToSave =
-        existingItem != null && enteredUnit == originalDisplayedUnit
-        ? existingItem.unit
-        : enteredUnit.isEmpty
-        ? null
-        : enteredUnit;
-
-    final noteToSave =
-        existingItem != null && enteredNote == originalDisplayedNote
-        ? existingItem.note
-        : enteredNote.isEmpty
-        ? null
-        : enteredNote;
-
-        final pet = context.read<PetProvider>().activePet;
     if (existingItem == null && pet == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppStrings.get('addPetFirst'))),

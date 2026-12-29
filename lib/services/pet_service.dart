@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/pet.dart';
 
-/// Reads and writes the signed-in user's pets in Firestore pet için db ile konuşan tek yer
+/// Reads and writes the signed-in user's pets in Firestore.
+/// The only class that talks to Firestore about pets.
 ///
 /// Path: users/{uid}/pets/{petId}
 /// Screens never use this class directly; they go through PetProvider
