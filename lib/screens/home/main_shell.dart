@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/app_colors.dart';
 import '../health/health_history_screen.dart';
@@ -28,6 +28,8 @@ class _MainShellState extends State<MainShell> {
 
   /// True once the user taps a tab, so a late restore does not undo it
   bool _tabTapped = false;
+  /// The signed-in user; the last tab is saved per user.
+  String? _uid;
 
   @override
   void initState() {
@@ -35,12 +37,15 @@ class _MainShellState extends State<MainShell> {
     // Ask for notification permission once the user is signed in
     // The system shows the dialog only the first time
     NotificationService.instance.requestPermission();
+    _uid = context.read<AuthProvider>().uid;
     _restoreTab();
   }
 
   /// Opens the tab the user was on last time
   Future<void> _restoreTab() async {
-    final index = await _lastSelection.loadTab(_tabCount);
+    final uid = _uid;
+    if (uid == null) return;
+    final index = await _lastSelection.loadTab(uid, _tabCount);
     if (!mounted || _tabTapped || index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
@@ -52,7 +57,8 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _currentIndex = index;
     });
-    _lastSelection.saveTab(index);
+    final uid = _uid;
+    if (uid != null) _lastSelection.saveTab(uid, index);
   }
 
   @override
