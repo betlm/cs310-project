@@ -73,8 +73,7 @@ class PhotoProvider extends ChangeNotifier {
             _error = null;
             notifyListeners();
           },
-          onError: (Object e) {
-            debugPrint('PhotoProvider load error: $e');
+          onError: (Object _) {
             _isLoading = false;
             _error = 'photosLoadError';
             notifyListeners();
@@ -118,8 +117,7 @@ class PhotoProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('PhotoProvider error: $e');
+    } catch (_) {
       return errorKey;
     }
   }

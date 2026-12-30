@@ -87,8 +87,7 @@ class ReminderProvider extends ChangeNotifier {
             _error = null;
             notifyListeners();
           },
-          onError: (Object e) {
-            debugPrint('ReminderProvider load error: $e');
+          onError: (Object _) {
             _isLoading = false;
             _error = 'remindersLoadError';
             notifyListeners();
@@ -107,7 +106,7 @@ class ReminderProvider extends ChangeNotifier {
     return _write(
       () => _service.addReminder(uid, reminder),
       'reminderSaveError',
-      'add',
+
     );
   }
 
@@ -117,7 +116,7 @@ class ReminderProvider extends ChangeNotifier {
     return _write(
       () => _service.updateReminder(uid, reminder),
       'reminderSaveError',
-      'update',
+
     );
   }
 
@@ -127,7 +126,7 @@ class ReminderProvider extends ChangeNotifier {
     return _write(
       () => _service.deleteReminder(uid, reminder.id),
       'reminderDeleteError',
-      'delete',
+
     );
   }
 
@@ -135,7 +134,7 @@ class ReminderProvider extends ChangeNotifier {
   Future<String?> _write(
     Future<Object?> Function() write,
     String errorKey,
-    String name,
+
   ) async {
     try {
       final result = await writeWithOfflineFallback(
@@ -143,8 +142,7 @@ class ReminderProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('ReminderProvider $name error: $e');
+    } catch (_) {
       return errorKey;
     }
   }
