@@ -73,8 +73,7 @@ class HealthProvider extends ChangeNotifier {
             _error = null;
             notifyListeners();
           },
-          onError: (Object e) {
-            debugPrint('HealthProvider load error: $e');
+          onError: (Object _) {
             _isLoading = false;
             _error = 'healthLoadError';
             notifyListeners();
@@ -115,8 +114,7 @@ class HealthProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('HealthProvider error: $e');
+    } catch (_) {
       return errorKey;
     }
   }

@@ -57,7 +57,7 @@ class SyncStatusProvider extends ChangeNotifier {
         .listen(
           _onInfo,
           // If the status cannot be read, just do not show a banner.
-          onError: (Object e) => debugPrint('SyncStatusProvider error: $e'),
+          onError: (Object _) {},
         );
   }
 
