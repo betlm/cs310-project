@@ -619,7 +619,10 @@ class _HealthRecordFormScreenState extends State<HealthRecordFormScreen> {
             ),
             const SizedBox(height: AppSpacing.md),
             _photoField(),
-            if (_selectedPhoto != null) ...[
+            // ML Kit text recognition crashes the app on iOS, so the scan
+            // button is only shown on other platforms.
+            if (_selectedPhoto != null &&
+                Theme.of(context).platform != TargetPlatform.iOS) ...[
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: _isScanning ? null : _scanPhoto,
