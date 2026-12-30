@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -125,10 +124,9 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         matchDateTimeComponents: repeat,
       );
-    } catch (e) {
+      } catch (_) {
       // If exact alarms are not allowed, show it a few minutes late
       // instead of not at all.
-      debugPrint('Exact notification failed, using inexact: $e');
       await _plugin.zonedSchedule(
         _idFor(reminder),
         reminder.title,

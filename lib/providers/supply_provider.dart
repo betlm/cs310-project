@@ -67,7 +67,6 @@ class SupplyProvider extends ChangeNotifier {
         notifyListeners();
       },
       onError: (Object e) {
-        debugPrint('SupplyProvider load error: $e');
         _isLoading = false;
         _error = 'suppliesLoadError';
         notifyListeners();
@@ -116,8 +115,7 @@ class SupplyProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('SupplyProvider error: $e');
+    } catch (_) {
       return errorKey;
     }
   }

@@ -7,31 +7,39 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final service = LastSelectionService();
 
-  group('last tab', () {
+   group('last tab', () {
     test('the first tab is used when nothing is saved', () async {
       SharedPreferences.setMockInitialValues({});
 
-      expect(await service.loadTab(4), 0);
+      expect(await service.loadTab('userA', 4), 0);
     });
 
     test('a saved tab comes back after a restart', () async {
       SharedPreferences.setMockInitialValues({});
 
-      await service.saveTab(2);
+      await service.saveTab('userA', 2);
 
-      expect(await service.loadTab(4), 2);
+      expect(await service.loadTab('userA', 4), 2);
+    });
+
+    test('another user on the same phone does not get the tab', () async {
+      SharedPreferences.setMockInitialValues({});
+
+      await service.saveTab('userA', 3);
+
+      expect(await service.loadTab('userB', 4), 0);
     });
 
     test('a tab number out of range falls back to the first tab', () async {
-      SharedPreferences.setMockInitialValues({'lastTab': 7});
+      SharedPreferences.setMockInitialValues({'lastTab_userA': 7});
 
-      expect(await service.loadTab(4), 0);
+      expect(await service.loadTab('userA', 4), 0);
     });
 
     test('a wrongly typed tab value does not crash', () async {
-      SharedPreferences.setMockInitialValues({'lastTab': 'profile'});
+      SharedPreferences.setMockInitialValues({'lastTab_userA': 'profile'});
 
-      expect(await service.loadTab(4), 0);
+      expect(await service.loadTab('userA', 4), 0);
     });
   });
 

@@ -90,7 +90,6 @@ class PetProvider extends ChangeNotifier {
         notifyListeners();
       },
       onError: (Object e) {
-        debugPrint('PetProvider load error: $e');
         _isLoading = false;
         _error = 'petsLoadError';
         notifyListeners();
@@ -173,10 +172,9 @@ class PetProvider extends ChangeNotifier {
         () => _service.setWeight(uid, petId, weightKg),
         timeout: writeTimeout,
       );
-    } catch (e) {
+    } catch (_) {
       // The weight entry itself is saved; only the pet's summary
       // value could not be updated, so no SnackBar here.
-      debugPrint('PetProvider syncWeight error: $e');
     }
   }
 
@@ -205,8 +203,7 @@ class PetProvider extends ChangeNotifier {
         timeout: writeTimeout,
       );
       return result == WriteResult.savedOffline ? 'savedOffline' : null;
-    } catch (e) {
-      debugPrint('PetProvider $name error: $e');
+    } catch (_) {
       return errorKey;
     }
   }

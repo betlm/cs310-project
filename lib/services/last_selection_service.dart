@@ -3,19 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Remembers the last selected tab and the active pet on the phone
 /// with SharedPreferences, so the app opens where the user left it
 ///
-/// The active pet key contains the user id, so another user on the
-/// same phone never gets this user's pet
+/// Both keys contain the user id, so another user on the same phone
+/// never gets this user's tab or pet
 /// Saving is best effort: if the storage fails or holds broken data,
 /// the app simply starts from the first tab and the first pet
 class LastSelectionService {
-  static const String tabKey = 'lastTab';
+  static String tabKey(String uid) => 'lastTab_$uid';
   static String activePetKey(String uid) => 'activePetId_$uid';
 
-  /// The saved tab index, or 0 if it is missing, broken or out of range
-  Future<int> loadTab(int tabCount) async {
+  /// The saved tab index of this user, or 0 if it is missing,
+  /// broken or out of range
+  Future<int> loadTab(String uid, int tabCount) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final value = prefs.get(tabKey);
+      final value = prefs.get(tabKey(uid));
       if (value is int && value >= 0 && value < tabCount) return value;
     } catch (_) {
       // Storage could not be read: start from the first tab
@@ -23,10 +24,10 @@ class LastSelectionService {
     return 0;
   }
 
-  Future<void> saveTab(int index) async {
+  Future<void> saveTab(String uid, int index) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(tabKey, index);
+      await prefs.setInt(tabKey(uid), index);
     } catch (_) {
       // Best effort
     }
