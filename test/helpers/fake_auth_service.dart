@@ -15,6 +15,13 @@ class FakeAuthService implements AuthService {
   /// Emails that signIn was called with, in order.
   final List<String> signInEmails = [];
 
+
+  /// What reloadUser returns: set it to true to act as if the link was clicked.
+  bool emailVerified = false;
+
+  /// How many times a verification email was sent.
+  int verificationEmailsSent = 0;
+
   void _failIfNeeded() {
     final failure = failWith;
     if (failure != null) throw failure;
@@ -42,6 +49,17 @@ class FakeAuthService implements AuthService {
     _failIfNeeded();
   }
 
+  @override
+  Future<void> sendEmailVerification() async {
+    _failIfNeeded();
+    verificationEmailsSent++;
+  }
+
+  @override
+  Future<bool> reloadUser() async {
+    _failIfNeeded();
+    return emailVerified;
+  }
   @override
   Future<void> signOut() async {}
 

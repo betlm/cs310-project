@@ -39,6 +39,20 @@ class AuthService {
     await _auth.setLanguageCode(appLanguage);
     await _auth.sendPasswordResetEmail(email: email.trim());
   });
+    /// Sends the verification email again (used by the Verify email screen).
+  Future<void> sendEmailVerification() => _run(() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('authErrorGeneric');
+    await _auth.setLanguageCode(appLanguage);
+    await user.sendEmailVerification();
+  });
+
+  /// Gets the latest user data from Firebase and tells whether the
+  /// email is verified (the link in the email was clicked).
+  Future<bool> reloadUser() async {
+    await _run(() async => _auth.currentUser?.reload());
+    return _auth.currentUser?.emailVerified ?? false;
+  }
 
   Future<void> signOut() => _auth.signOut();
 
