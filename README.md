@@ -35,6 +35,8 @@ medical advice.
 
 **Step 3 Coordinator:** Betül Merey
 
+**Step 5 Coordinator:** Ayça Ceylin Oktay
+
 ## Tech Stack
 
 - Flutter 3.47.5 (stable channel), Dart 3.13.4
@@ -112,8 +114,9 @@ repository, so the app connects to our Firebase project (`petpocket-group44`):
 These files only contain the public client configuration of the Firebase project.
 No private keys or service account files are committed.
 
-A test account is given in the Step 3 PDF. You can also create a new account with
-**Sign up** in the app.
+A test account is given in the PDF report. You can also create a new account with
+**Sign up** in the app (the email address must be verified with the link that is
+sent to it).
 
 <details>
 <summary>Optional: using your own Firebase project</summary>
@@ -128,6 +131,65 @@ A test account is given in the Step 3 PDF. You can also create a new account wit
 
 </details>
 
+## Step 5 – Persistence, Offline Use, Testing and Release
+
+### Saved on the device (SharedPreferences)
+
+| What | Where in the code |
+|------|-------------------|
+| Language, appearance (Light / Dark / System), notifications switch | `lib/providers/settings_provider.dart` |
+| Last open tab and the active pet, saved per user | `lib/services/last_selection_service.dart` |
+| An unfinished reminder form, saved per user | `lib/services/reminder_draft_service.dart` |
+
+If a saved value is missing, has the wrong type or is not an allowed value, it is
+ignored and the default is used, so broken saved data cannot crash the app.
+
+### Offline use
+
+- **Offline cache:** Firestore's offline cache is turned on in `lib/main.dart`
+  (100 MB), so the last loaded data is shown without internet.
+- **Offline banner:** when the data comes only from the cache, a banner says
+  *"You're offline. Showing saved data. Changes will sync when you're back
+  online."* (`lib/providers/sync_status_provider.dart`, shown on every screen
+  from `MaterialApp.builder`).
+- **Saving offline:** if the server does not answer within 3 seconds, the change is
+  kept on the phone and the app shows *"Saved on this device. It will sync when you
+  are online."* instead of loading forever (`lib/utils/offline_write.dart`). Firestore
+  sends the change when the phone is online again.
+- **After sign out:** every user's data is read only from `users/{uid}`. On sign out
+  the providers clear their data, and the saved active pet and reminder draft of that
+  user are removed, so the next user cannot see them.
+- All persistence and caching code is in services, providers and `lib/utils`, not in
+  widgets.
+
+### Tests
+
+The tests use in-memory fake services (`test/helpers/`), so they do not need
+Firebase or internet.
+
+| Folder | What is tested |
+|--------|----------------|
+| `test/models/` | `toMap` / `fromMap`, safe defaults for broken data, pet age |
+| `test/providers/` | Providers with fake services: loading, saving, errors, offline saving, sign out, email verification, offline banner |
+| `test/services/` | SharedPreferences persistence (last tab, active pet, reminder draft), text recognition parsing |
+| `test/utils/` | Offline save helper |
+| `test/widgets/`, `test/screens/` | Widget tests: empty state, sign-in form, verify email screen |
+
+Persistence is tested in `settings_provider_test.dart`,
+`last_selection_service_test.dart` and `reminder_draft_service_test.dart`.
+
+### Fixed bugs
+
+All bugs are GitHub Issues with the `bug` label, and each one is closed by the
+commit or pull request that fixes it:
+[closed bug issues](https://github.com/betlm/cs310-project/issues?q=is%3Aissue+label%3Abug+is%3Aclosed).
+
+### Release
+
+The Android release APK is on the
+[v1.0 release](https://github.com/betlm/cs310-project/releases/tag/v1.0) page.
+The APK is not committed to the repository.
+
 ## How to Run
 
 ### Requirements
@@ -135,6 +197,15 @@ A test account is given in the Step 3 PDF. You can also create a new account wit
 - Flutter 3.47.5 (stable) and Dart 3.13.4
 - Android Studio with an Android emulator, or a Mac with Xcode for iPhone
 - An internet connection (Firebase and Google Maps)
+
+### Install the release APK (Android)
+
+1. Download `app-release.apk` from the
+   [v1.0 release](https://github.com/betlm/cs310-project/releases/tag/v1.0).
+2. Open the file on an Android phone or drag it onto a running emulator.
+3. If Android asks, allow installing apps from this source. Play Protect may say the
+   app is not recognized, because it is not from the Play Store; choose
+   **Install anyway**.
 
 ### Android emulator
 
@@ -178,16 +249,26 @@ The minimum iOS version is 15.5 (needed by the text recognition package).
 5. The first time, allow the developer in **Settings → General → VPN & Device
    Management**, then open the app.
 
-### Checking the code
+### Checking the code and running the tests
 
 ```bash
 flutter analyze
+flutter test
+```
+
+To run one test file:
+
+```bash
+flutter test test/providers/settings_provider_test.dart
 ```
 
 ## Notes
 
 - **Session:** the user stays signed in after the app is restarted. Signing out
   returns to the Welcome screen and the back button cannot reopen the app.
+- **Email verification:** after signing up, the app shows a "Verify your email"
+  screen until the link in the email is clicked. The email can be sent again from
+  that screen.
 - **Settings:** language, theme (Light / Dark / System) and the notifications switch
   are saved with SharedPreferences.
 - **Notifications:** the app asks for notification permission after sign in. On
@@ -196,6 +277,20 @@ flutter analyze
 - **Map:** the map button on Home opens Google Maps with a search for nearby vets or
   pet shops. The app itself does not ask for location permission.
 - **Text recognition:** "Fill from photo" in the health record form reads the text on
-  the phone; no data is sent to a server.
-- **Tests:** the widget tests in `test/` are from Step 2 and will be updated in
-  Step 4 (testing), because the app now needs Firebase when it starts.
+  the phone; no data is sent to a server. It is available on Android only (see Known
+  Bugs).
+
+## Known Bugs and Limitations
+
+- **Text recognition on iPhone:** the "Fill from photo" button is hidden on iOS,
+  because the text recognition model files are not included in the iOS build and
+  the app crashed there. It works on Android.
+- **Reminders on another phone:** reminders are saved in Firestore, but notifications
+  are scheduled on the phone. A reminder added on one phone starts notifying on
+  another phone only after the app is opened there.
+- **Photos:** photos are resized and compressed so each one fits in a Firestore
+  document (1 MB limit), so their quality is lower than the original.
+- **Offline:** signing in and signing up need internet. Changes saved offline are
+  lost if the app is deleted before the phone goes online again.
+- **Release APK:** the APK is signed with the debug key, so Android shows a Play
+  Protect warning when it is installed.
