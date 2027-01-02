@@ -417,7 +417,12 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                     record.notes!.isNotEmpty) ...[
                                   const SizedBox(height: 7),
                                   Text(
-                                    record.notes!,
+                                    record.notes!.replaceAll(
+                                      RegExp(r'\s+'),
+                                      ' ',
+                                    ),
+                                    maxLines: 4,
+                                    overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.bodyMedium.copyWith(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
