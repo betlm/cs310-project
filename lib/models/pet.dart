@@ -18,6 +18,9 @@ class Pet {
   final String? breed;
   final DateTime? birthDate;
   final int? approximateAgeYears;
+  /// The year the approximate age was entered. The age grows by one
+  /// every 1 January after that. Null for pets saved before this field.
+  final int? approximateAgeYear;
   final PetSex sex;
   final double? weightKg;
   final String? microchipNumber;
@@ -34,6 +37,7 @@ class Pet {
     this.breed,
     this.birthDate,
     this.approximateAgeYears,
+    this.approximateAgeYear,
     this.sex = PetSex.unknown,
     this.weightKg,
     this.microchipNumber,
@@ -55,6 +59,7 @@ class Pet {
       'breed': breed,
       'birthDate': birthDate == null ? null : Timestamp.fromDate(birthDate!),
       'approximateAgeYears': approximateAgeYears,
+      'approximateAgeYear': approximateAgeYear,
       'sex': sex.name,
       'weightKg': weightKg,
       'microchipNumber': microchipNumber,
@@ -72,6 +77,7 @@ class Pet {
       breed: map['breed'] as String?,
       birthDate: (map['birthDate'] as Timestamp?)?.toDate(),
       approximateAgeYears: (map['approximateAgeYears'] as num?)?.toInt(),
+      approximateAgeYear: (map['approximateAgeYear'] as num?)?.toInt(),
       sex: _sexFrom(map['sex']),
       // Firestore may return 5 (int) instead of 5.0 (double)
       weightKg: (map['weightKg'] as num?)?.toDouble(),
@@ -121,7 +127,14 @@ class Pet {
       }
       return age;
     }
-    return approximateAgeYears;
+    final age = approximateAgeYears;
+    if (age == null) return null;
+    final enteredYear = approximateAgeYear;
+    // Old pets without the year keep the number that was entered.
+    if (enteredYear == null) return age;
+    // One more year on every 1 January after the age was entered.
+    final yearsPassed = DateTime.now().year - enteredYear;
+    return yearsPassed > 0 ? age + yearsPassed : age;
   }
 
     /// Local image to show for this pet.

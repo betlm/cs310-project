@@ -112,6 +112,7 @@ class FakePetService implements PetService {
       breed: pet.breed,
       birthDate: pet.birthDate,
       approximateAgeYears: pet.approximateAgeYears,
+      approximateAgeYear: pet.approximateAgeYear,
       sex: pet.sex,
       weightKg: setWeight ? weightKg : pet.weightKg,
       microchipNumber: pet.microchipNumber,
