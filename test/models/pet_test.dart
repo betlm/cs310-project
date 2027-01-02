@@ -81,6 +81,21 @@ void main() {
       expect(copy.tagInfo, 'Blue collar');
       expect(copy.photoBytes, [1, 2, 3, 4]);
     });
+
+    test('the approximate age year is saved and read back', () {
+      const original = Pet(
+        id: 'p1',
+        name: 'Maviş',
+        species: PetSpecies.bird,
+        approximateAgeYears: 3,
+        approximateAgeYear: 2026,
+      );
+
+      final copy = Pet.fromMap('p1', original.toMap());
+
+      expect(copy.approximateAgeYears, 3);
+      expect(copy.approximateAgeYear, 2026);
+    });
   });
 
   group('Pet helpers', () {
@@ -96,6 +111,41 @@ void main() {
       expect(pet.ageInYears, 2);
     });
 
+    test('approximate age grows by one every year after it was entered', () {
+      final pet = Pet(
+        id: 'p1',
+        name: 'Maviş',
+        species: PetSpecies.bird,
+        approximateAgeYears: 3,
+        approximateAgeYear: DateTime.now().year - 2,
+      );
+
+      expect(pet.ageInYears, 5);
+    });
+
+    test('approximate age entered this year stays the same', () {
+      final pet = Pet(
+        id: 'p1',
+        name: 'Maviş',
+        species: PetSpecies.bird,
+        approximateAgeYears: 3,
+        approximateAgeYear: DateTime.now().year,
+      );
+
+      expect(pet.ageInYears, 3);
+    });
+
+    test('approximate age never goes down if the year is in the future', () {
+      final pet = Pet(
+        id: 'p1',
+        name: 'Maviş',
+        species: PetSpecies.bird,
+        approximateAgeYears: 3,
+        approximateAgeYear: DateTime.now().year + 1,
+      );
+
+      expect(pet.ageInYears, 3);
+    });
     test('age is calculated from the birth date', () {
       // 1 January is never later than today, so the birthday has passed.
       final birth = DateTime(DateTime.now().year - 3, 1, 1);

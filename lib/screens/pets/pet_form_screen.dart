@@ -105,7 +105,8 @@ class _PetFormScreenState extends State<PetFormScreen> {
       _birthDateController.text = formatDate(pet.birthDate!);
     } else if (pet.approximateAgeYears != null) {
       _useBirthDate = false;
-      _ageController.text = pet.approximateAgeYears.toString();
+      // Show today's age, not the number saved years ago.
+      _ageController.text = pet.ageInYears.toString();
     }
   }
 
@@ -219,6 +220,8 @@ class _PetFormScreenState extends State<PetFormScreen> {
       breed: breedToSave,
       birthDate: birthDate,
       approximateAgeYears: approximateAge,
+      // The age in the form is today's age.
+      approximateAgeYear: approximateAge == null ? null : DateTime.now().year,
       sex: _selectedSex,
       weightKg: weight,
       microchipNumber: microchip.isEmpty ? null : microchip,
