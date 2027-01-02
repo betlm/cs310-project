@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../home/main_shell.dart';
 import 'welcome_screen.dart';
+import 'verify_email_screen.dart';
 
-/// Decides the first screen: Home if a user is signed in, Welcome otherwise.
+/// Decides the first screen: Welcome if nobody is signed in,
+/// Verify email if the email is not verified yet, Home otherwise.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -18,6 +20,9 @@ class AuthGate extends StatelessWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    return auth.isSignedIn ? const MainShell() : const WelcomeScreen();
+    if (!auth.isSignedIn) return const WelcomeScreen();
+    // Signed in, but the link in the verification email was not clicked yet.
+    if (!auth.isEmailVerified) return const VerifyEmailScreen();
+    return const MainShell();
   }
 }

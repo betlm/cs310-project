@@ -31,6 +31,7 @@ class AuthProvider extends ChangeNotifier {
   String get displayName => _user?.displayName ?? '';
   String get email => _user?.email ?? '';
   bool get isSignedIn => _user != null;
+  bool get isEmailVerified => _user?.emailVerified ?? false;
   bool get initialized => _initialized;
   bool get isLoading => _isLoading;
 
@@ -43,6 +44,19 @@ class AuthProvider extends ChangeNotifier {
 
   Future<String?> sendPasswordReset(String email) =>
       _guard(() => _service.sendPasswordReset(email));
+
+  
+  Future<String?> resendVerificationEmail() =>
+      _guard(() => _service.sendEmailVerification());
+
+  /// Asks Firebase again whether the email is verified.
+  /// Returns 'emailNotVerifiedYet' if the link was not clicked yet.
+  Future<String?> checkEmailVerified() => _guard(() async {
+    final verified = await _service.reloadUser();
+    if (!verified) throw const AuthFailure('emailNotVerifiedYet');
+    // The reloaded user is verified now, so AuthGate opens Home.
+    _user = _service.currentUser ?? _user;
+  });
 
   
   Future<String?> updateDisplayName(String name) =>
