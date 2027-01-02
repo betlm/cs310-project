@@ -322,6 +322,17 @@ class AppStrings {
       'resetNotAvailable': 'Password reset emails are not available yet.',
       'backToSignIn': 'Back to Sign in',
 
+      // Verify email
+      'verifyEmailTitle': 'Verify your email',
+      'verifyEmailMessage':
+          'We sent a link to the address below. Open the email, click the link, then come back and tap the button.',
+      'verifyEmailCheck': "I've verified my email",
+      'verifyEmailResend': 'Send the email again',
+      'verifyEmailSent':
+          'Verification email sent. Check your inbox and spam folder.',
+      'emailNotVerifiedYet':
+          'Your email is not verified yet. Click the link in the email first.',
+
       // Sign out
       'signOutTitle': 'Sign out?',
       'signOutMessage': 'Are you sure you want to sign out of PetPocket?',
@@ -813,6 +824,17 @@ class AppStrings {
       'resetPassword': 'Şifreyi sıfırla',
       'resetNotAvailable': 'Şifre sıfırlama e-postaları henüz kullanılamıyor.',
       'backToSignIn': 'Girişe dön',
+
+      // Verify email
+      'verifyEmailTitle': 'E-postanı doğrula',
+      'verifyEmailMessage':
+          'Aşağıdaki adrese bir bağlantı gönderdik. E-postayı aç, bağlantıya tıkla, sonra geri gelip butona dokun.',
+      'verifyEmailCheck': 'E-postamı doğruladım',
+      'verifyEmailResend': 'E-postayı tekrar gönder',
+      'verifyEmailSent':
+          'Doğrulama e-postası gönderildi. Gelen kutunu ve spam klasörünü kontrol et.',
+      'emailNotVerifiedYet':
+          'E-postan henüz doğrulanmadı. Önce e-postadaki bağlantıya tıkla.',
 
       // Sign out
       'signOutTitle': 'Çıkış yapılsın mı?',

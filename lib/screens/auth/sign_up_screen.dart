@@ -57,9 +57,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
+    // AuthGate decides: Home, or Verify email if it is not verified yet.
     Navigator.pushNamedAndRemoveUntil(
       context,
-      AppRoutes.shell,
+      AppRoutes.welcome,
       (route) => false,
     );
   }
